@@ -47,7 +47,7 @@ def test_generate_tool_reference_includes_quota_and_side_effects(generator: Modu
 
     # Check key tools explicitly
     assert "1 unit (single videos.list call)" in output
-    assert "preflights worst case 50 + 50 * max_videos units" in output.lower()
+    assert "worst case 50 + 50 * max_videos" in output.lower()
     assert "0 units (zero YouTube Data API calls)" in output
 
 
@@ -58,7 +58,8 @@ def test_generate_tool_reference_includes_resources(generator: ModuleType) -> No
     assert "Daily Quota Metrics" in output
     assert "User Context and Topic Profile" in output
     assert "units.remaining" in output
-    assert "topic_distribution" in output
+    assert "top_topics" in output
+    assert "duration_buckets" in output
 
 
 def test_tool_reference_docs_match_generated_without_drift(generator: ModuleType) -> None:

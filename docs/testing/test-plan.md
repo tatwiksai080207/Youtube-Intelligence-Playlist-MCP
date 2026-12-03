@@ -29,10 +29,10 @@ All automated verification enforces the product invariants (`INV-01`..`INV-24`) 
 | `UT_SOLV_WINDOW` | `unit` | `tests/unit/test_playlist_constraints.py` | Farhan | `MF-08` | `FR-5.1`, `INV-09` (`[T*(1-tol), T]` endpoints e.g. `114:00`..`120:00`, `113:59`/`120:01` rejected, inclusive `max_video_minutes`) |
 | `UT_LANG` | `unit` | `tests/unit/test_playlist_language.py` | Farhan | `MF-09` | `FR-5.1a`, `INV-10` (primary subtag match on `defaultAudioLanguage` only, opt in `"Audio language unverified"`) |
 | `UT_SOLV` | `unit` | `tests/unit/test_playlist_solver.py` | Farhan | `MF-10` | `FR-5.2`, `INV-09`, `INV-11` (relevance maximization, deterministic tie break, rich `CONSTRAINTS_UNSATISFIABLE`) |
-| `UT_PROF` | `unit` | `tests/unit/test_profile.py` | Tatwik | `TS-12` | `FR-3.1`, `FR-3.2`, `INV-04`, `INV-05` (90 day half life decay, neutral `0.5` undated weight, `first_observed`) |
-| `UT_STAT_TS` | `unit` | `tests/unit/test_events.py`, `tests/unit/test_engagement.py` | Tatwik | `TS-12`, `TS-14` | `FR-3.1`, `FR-3.2`, `FR-4.3`, `INV-04`, `INV-08` (event time provenance only, never upload dates, coverage counts) |
-| `UT_STAT_BUCKET` | `unit` | `tests/unit/test_engagement.py` | Tatwik | `TS-14` | `FR-4.1`, `INV-07` (`<240s`, `240..1200s` inclusive, `>1200s` buckets, boundaries `239/240/1200/1201s`, median) |
-| `UT_STAT_ZERO` | `unit` | `tests/unit/test_engagement.py` | Tatwik | `TS-14` | `FR-4.2`, `INV-07` (`"new activity"`, `"no activity"`, `<5` dated events `"insufficient data"` flag) |
+| `UT_PROF` | `unit` | `tests/unit/test_analysis_profile.py` | Tatwik | `TS-12` | `FR-3.1`, `FR-3.2`, `INV-04`, `INV-05` (90 day half life decay, neutral `0.5` undated weight, `first_observed`) |
+| `UT_STAT_TS` | `unit` | `tests/unit/test_analysis_events.py`, `tests/unit/test_analysis_engagement.py` | Tatwik | `TS-12`, `TS-14` | `FR-3.1`, `FR-3.2`, `FR-4.3`, `INV-04`, `INV-08` (event time provenance only, never upload dates, coverage counts) |
+| `UT_STAT_BUCKET` | `unit` | `tests/unit/test_analysis_engagement.py` | Tatwik | `TS-14` | `FR-4.1`, `INV-07` (`<240s`, `240..1200s` inclusive, `>1200s` buckets, boundaries `239/240/1200/1201s`, median) |
+| `UT_STAT_ZERO` | `unit` | `tests/unit/test_analysis_engagement.py` | Tatwik | `TS-14` | `FR-4.2`, `INV-07` (`"new activity"`, `"no activity"`, `<5` dated events `"insufficient data"` flag) |
 | `UT_QUOTA` | `unit` | `tests/unit/test_quota_ledger.py` | Shiva | `SR-10` | `FR-6.1`, `C-2`, `INV-19` (persistent WAL ledger, dual budgets, `00:00` PT DST reset, charge failures) |
 | `CT_1` / `NFR_5` | `unit` | `tests/unit/test_contracts.py`, `test_analysis_schemas.py`, `test_playlist_schemas.py` | Shiva / Tatwik / Farhan | `SR-04`, `TS-04`, `MF-04` | `FR-8.1`, `NFR-5`, `NFR-9`, `INV-01`, `INV-13`, `INV-14` (17 `ErrorCode`s, upstream mapping, strict JSON Schemas, `draft_id` only) |
 | `TQ_1` / `TQ_4` (CLI) | `unit` | `tests/unit/test_validators.py`, `test_local_check.py`, `test_smoke.py` | Farhan / Shiva | `MF-01`, `MF-05`, `SR-01` | `SB-1`, `SB-3`, `SK-2`, `NFR-10` (validators, `local_check.py`, stdio server initialization) |
@@ -41,7 +41,7 @@ All automated verification enforces the product invariants (`INV-01`..`INV-24`) 
 
 | SRS Test ID | Suite | Target Test File | Owner | Task | Requirement / Invariant Covered |
 |---|---|---|---|---|---|
-| `IT_PROV` | `integration` | `tests/integration/test_fixture_provider.py`, `test_live_provider.py`, `test_import_boundary.py` | Shiva | `SR-08`, `SR-14`, `SR-15` | `FR-8.1`, `NFR-8`, `NFR-10`, `INV-18`, `INV-24` (fixture/live parity, read retries `<= 3`, write retries `0`, no `statistics`, AST import lint) |
+| `IT_PROV` | `integration` | `tests/integration/test_fixture_provider.py`, `tests/integration/test_live_provider.py`, `tests/unit/test_import_lint.py` | Shiva | `SR-08`, `SR-14`, `SR-15` | `FR-8.1`, `NFR-8`, `NFR-10`, `INV-18`, `INV-24` (fixture/live parity, read retries `<= 3`, write retries `0`, no `statistics`, AST import lint) |
 | `IT_CACHE` | `integration` | `tests/integration/test_cache.py` | Shiva | `SR-11` | `FR-6.3`, `NFR-1`, `NFR-7` (`24h`/`6h`/`15m` TTLs, `0` quota cache hit, `<= 500 ms` latency, revoke purge) |
 | `IT_DRAFT` | `integration` | `tests/integration/test_playlist_writer.py` | Farhan | `MF-14` | `FR-5.5`, `NFR-8`, `INV-16`, `INV-17`, `INV-24` (`playlists.insert` private + ordered `playlistItems.insert`, `0` retries, `COMPLETE`) |
 | `IT_DRAFT_PARTIAL` | `integration` | `tests/integration/test_playlist_writer.py` | Farhan | `MF-14` | `FR-5.5`, `NFR-8`, `INV-16`, `INV-17` (continue after item failure, stop immediately on quota/auth errors, `PARTIAL` report fields) |
@@ -50,10 +50,10 @@ All automated verification enforces the product invariants (`INV-01`..`INV-24`) 
 
 | SRS Test ID | Suite | Target Test File | Owner | Task | Requirement / Invariant Covered |
 |---|---|---|---|---|---|
-| `ST_FR1` | `system` | `tests/system/test_fr1_similar_videos.py` | Tatwik | `TS-09`, `TS-10` | `FR-1.1`..`FR-1.4`, `SK-1`, `INV-01`..`INV-03` (`get_video_details` and `get_similar_videos` over MCP stdio) |
-| `ST_FR2` | `system` | `tests/system/test_fr2_similar_channels.py` | Tatwik | `TS-11` | `FR-2.1`, `FR-2.2`, `INV-01` (`get_similar_channels` over MCP stdio, subscriber invariance) |
-| `ST_FR3` | `system` | `tests/system/test_fr3_recommendations.py` | Tatwik | `TS-13` | `FR-3.1`..`FR-3.3`, `INV-04`..`INV-06` (`get_recommendations` with reasons and library exclusion) |
-| `ST_FR4` | `system` | `tests/system/test_fr4_engagement.py` | Tatwik | `TS-14` | `FR-4.1`..`FR-4.3`, `NFR-7`, `INV-07`, `INV-08` (`analyze_engagement` and `youtube://user/context` aggregates) |
+| `ST_FR1` | `system` | `tests/system/test_get_video_details.py`, `tests/system/test_get_similar_videos.py` | Tatwik | `TS-09`, `TS-10` | `FR-1.1`..`FR-1.4`, `SK-1`, `INV-01`..`INV-03` (`get_video_details` and `get_similar_videos` over MCP stdio) |
+| `ST_FR2` | `system` | `tests/system/test_get_similar_channels.py` | Tatwik | `TS-11` | `FR-2.1`, `FR-2.2`, `INV-01` (`get_similar_channels` over MCP stdio, subscriber invariance) |
+| `ST_FR3` | `system` | `tests/system/test_get_recommendations.py` | Tatwik | `TS-13` | `FR-3.1`..`FR-3.3`, `INV-04`..`INV-06` (`get_recommendations` with reasons and library exclusion) |
+| `ST_FR4` | `system` | `tests/system/test_analyze_engagement.py` | Tatwik | `TS-14` | `FR-4.1`..`FR-4.3`, `NFR-7`, `INV-07`, `INV-08` (`analyze_engagement` and `youtube://user/context` aggregates) |
 | `ST_FR5` | `system` | `tests/system/test_fr5_playlist.py` | Farhan | `MF-11`, `MF-14` | `FR-5.1`..`FR-5.5`, `INV-09`..`INV-17` (`draft_curated_playlist` immutability, zero writes, confirmed creation) |
 | `ST_FR5_CONFIRM` | `system` | `tests/system/test_fr5_confirmation.py` | Farhan | `MF-13` | `FR-5.4`, `INV-13`, `INV-14` (MCP `elicitation` dialog and `127.0.0.1` loopback HTML/POST confirmation flow) |
 
@@ -65,7 +65,7 @@ All automated verification enforces the product invariants (`INV-01`..`INV-24`) 
 |---|---|---|---|---|---|
 | `NT_VAL` | `negative` | `tests/negative/test_input_validation.py` | Tatwik | `TS-06` | `FR-1.1`, `FR-2.1`, `NFR-5`, `INV-02` (malformed IDs, rejected hosts, out of range bounds -> `INVALID_ARGUMENT`, 0 calls) |
 | `NT_VID` | `negative` | `tests/negative/test_video_availability.py` | Tatwik | `TS-09`, `TS-10` | `FR-1.4`, `INV-03` (private, deleted, live videos excluded or returning `VIDEO_UNAVAILABLE`) |
-| `NT_SIG` | `negative` | `tests/negative/test_user_signals.py` | Tatwik | `TS-13` | `FR-3.3`, `INV-06` (empty explicit signal history -> `INSUFFICIENT_USER_SIGNAL`) |
+| `NT_SIG` | `negative` / `system` | `tests/system/test_get_recommendations.py`, `tests/unit/test_analysis_profile.py` | Tatwik | `TS-12`, `TS-13` | `FR-3.3`, `INV-06` (empty explicit signal history -> `INSUFFICIENT_USER_SIGNAL`) |
 | `NT_LANG` | `negative` | `tests/negative/test_language_conflicts.py` | Farhan | `MF-09` | `FR-5.1a`, `INV-10` (conflicting `defaultLanguage` vs `defaultAudioLanguage`, missing audio excluded by default) |
 | `NT_HITL` | `negative` | `tests/negative/test_hitl_confirmation.py` | Farhan | `MF-07`, `MF-12`, `MF-13` | `FR-5.4`, `NFR-6`, `INV-13`, `INV-14`, `INV-22` (`CONFIRMATION_MISMATCH`, `DRAFT_EXPIRED`, `CONFIRMATION_REUSED`, `CONFIRMATION_DECLINED`, prompt injection rejection, hidden token) |
 | `NT_HITL_UNAVAIL` | `negative` | `tests/negative/test_hitl_confirmation.py` | Farhan | `MF-13` | `FR-5.4`, `INV-13` (no elicitation and no loopback UI -> `CONFIRMATION_UNAVAILABLE`, zero writes) |
@@ -100,7 +100,7 @@ All automated verification enforces the product invariants (`INV-01`..`INV-24`) 
 | **Live API Quota** | `0` units, `0` search calls | Hard preflight and abort ceiling: `<= 300` units and `<= 10` `search.list` calls per run (`LiveTestConfig`) |
 | **Credentials** | None (`gitleaks` enforces zero secrets in repo) | GitHub Actions Secrets (`G-04`), refreshed weekly per Google Testing mode `7` day token expiry (`C-4`) |
 | **Commands Executed** | `gitleaks`, `ruff check .`, `ruff format --check .`, `mypy src`, `pytest -m "not live" --cov=yt_intel_mcp --cov-fail-under=85`, `python scripts/validate_skills.py`, `python scripts/validate_brain.py` | `pytest -m live` (dry run budget abort tested offline in `SR-16`) |
-| **Platform Note** | Linux CI runs all `test_validators.py` assertions cleanly (`55/55`); Windows local runs observe `28` pre existing POSIX `/` vs `\` stderr path mismatches (`docs/testing/skill-evals.md`) while `validate_brain.py` and `validate_skills.py` CLIs pass natively on both OSes | Live tests avoid destructive playlist operations per `SRS Section 1.2` |
+| **Platform Note** | Linux CI runs all `test_validators.py` assertions cleanly; historical Stage 1/2 Windows backslash mismatches in `test_validators.py` were resolved via `.as_posix()` path normalization and all `50/50` parameterized cases pass natively on both Windows and Linux (`validate_brain.py` and `validate_skills.py` CLIs pass on both OSes) | Live tests avoid destructive playlist operations per `SRS Section 1.2` |
 
 ## 4. Performance Measurement Method (`NFR-1`)
 

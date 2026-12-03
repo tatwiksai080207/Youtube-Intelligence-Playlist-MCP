@@ -47,16 +47,16 @@ The `[dev]` optional dependencies install:
 
 ## 4. Configuration and Environment Variables
 
-The server configuration (`AppConfig` in `src/yt_intel_mcp/config.py`) reads environment variables to control provider mode, file storage locations, and quota parameters:
+The server configuration (`load_config()` -> `AppConfig` in `src/yt_intel_mcp/config.py`) reads environment variables to control provider mode, file storage locations, and quota parameters:
 
 | Variable | Default Value | Description |
 |---|---|---|
 | `YT_INTEL_PROVIDER` | `fixture` | Provider mode: `fixture` (offline, zero quota) or `live` (Google YouTube Data API v3). PR CI strictly enforces `fixture`. |
-| `YT_INTEL_DATA_DIR` | `~/.yt-intel-mcp` | Directory for local persistent SQLite database, encrypted tokens, and logs. |
+| `YT_INTEL_DATA_DIR` | `~/.yt-intel-mcp` | Directory for local persistent SQLite database and encrypted tokens (`tokens.enc` when keyring unavailable). |
 | `YT_INTEL_FIXTURE_DIR` | `tests/fixtures` | Directory containing scrubbed public and synthetic user JSON fixtures. |
-| `YT_INTEL_DAILY_UNITS` | `10000` | Daily quota units budget limit (resets midnight Pacific Time). |
-| `YT_INTEL_DAILY_SEARCHES` | `100` | Daily `search.list` call budget limit (resets midnight Pacific Time). |
-| `YT_INTEL_LOG_LEVEL` | `INFO` | Stderr logging verbosity (`DEBUG`, `INFO`, `WARNING`, `ERROR`). |
+| `YT_INTEL_QUOTA_DAILY_UNITS` | `10000` | Daily quota units budget limit (resets midnight Pacific Time). |
+| `YT_INTEL_QUOTA_DAILY_SEARCHES` | `100` | Daily `search.list` call budget limit (resets midnight Pacific Time). |
+| `YT_INTEL_SEARCH_UNIT_COST` | `0` | Per search unit deduction (`0` for separate search bucket or `100` for legacy model). |
 
 For local development and testing, always keep `YT_INTEL_PROVIDER=fixture` to ensure no live quota is consumed:
 
@@ -66,9 +66,9 @@ $env:YT_INTEL_PROVIDER = "fixture"
 
 ## 5. Local Storage and SQLite Setup
 
-The server uses SQLite in Write Ahead Logging (WAL) mode for local persistence:
+The server uses SQLite in Write Ahead Logging (WAL) mode for non secret operational state:
 - **Database Location:** `<YT_INTEL_DATA_DIR>/yt_intel.db` (defaults to `~/.yt-intel-mcp/yt_intel.db`).
-- **Storage Initialization:** Managed automatically by `SQLiteStore` on first startup, creating tables for daily quota tracking, OAuth tokens, playlist drafts, confirmation tokens, and interest profile event observations.
+- **Storage Initialization:** Managed automatically by `SQLiteStore` on first startup, creating `quota_ledger`, `cache_entries`, and `first_observed`. OAuth credentials remain outside SQLite in OS keyring or `tokens.enc` (`ADR-0006`).
 - **Concurrency PRAGMAs:** The store applies `PRAGMA journal_mode=WAL`, `PRAGMA synchronous=NORMAL`, `PRAGMA foreign_keys=ON`, and `PRAGMA busy_timeout=5000` to ensure safe concurrent access between the server process and test runners.
 
 ## 6. Running Local Verification Checks
@@ -94,12 +94,8 @@ mypy src
 pytest -m "not live" --cov=yt_intel_mcp --cov-fail-under=85
 ```
 
-### Windows Note for Validator Unit Tests
-The validator CLI scripts pass across all platforms. On Windows, `tests/unit/test_validators.py` reports expected path separator differences in stderr output. You can exclude that single suite during local Windows testing:
-
-```powershell
-pytest -m "not live" --ignore=tests/unit/test_validators.py --cov=yt_intel_mcp --cov-fail-under=85
-```
+### Platform Note
+Both Linux CI (`ubuntu-latest`) and Windows local runs execute the full offline test suite (`pytest -m "not live"`) cleanly after `.as_posix()` path normalization in the validators.
 
 ## 7. Starting the MCP Server Locally
 

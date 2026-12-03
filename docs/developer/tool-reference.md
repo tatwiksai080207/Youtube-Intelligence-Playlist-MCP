@@ -32,7 +32,7 @@ It provides the canonical reference for all MCP tools, arguments, return payload
 
 - **SRS Requirements:** `FR-4.1, FR-4.2, FR-4.3, FR-6.2, INV-01`
 - **Side Effects:** None (read only library retrieval and local histogram aggregation)
-- **Quota Cost:** 1 unit per library page (subscriptions, playlists, playlist items, liked videos)
+- **Quota Cost:** <= 9 list units per analysis across likes, playlists, subscriptions, and categories (0 search calls)
 
 #### Input Arguments
 
@@ -62,10 +62,11 @@ When validation fails or an upstream constraint is encountered, `is_error` is se
 
 - `INVALID_ARGUMENT`
 - `INSUFFICIENT_USER_SIGNAL`
-- `AUTH_REQUIRED`
 - `AUTH_REAUTHORIZATION_REQUIRED`
-- `UPSTREAM_ERROR`
-- `QUOTA_EXHAUSTED`
+- `QUOTA_BUDGET_INSUFFICIENT`
+- `QUOTA_EXHAUSTED_UPSTREAM`
+- `RATE_LIMITED`
+- `PERMISSION_DENIED`
 
 ---
 
@@ -75,7 +76,7 @@ When validation fails or an upstream constraint is encountered, `is_error` is se
 
 - **SRS Requirements:** `FR-5.4, FR-5.5, FR-6.2, FR-7.1, FR-7.3`
 - **Side Effects:** Modifies YouTube: inserts 1 new playlist and N playlist items into authenticated user channel
-- **Quota Cost:** Exact preflight and execution: 50 units (playlists.insert) + 50 units * N items (playlistItems.insert)
+- **Quota Cost:** Exact preflight and execution: 1 unit stale check + 0..1 unit channel check + 50 units (playlists.insert) + 50 units * N items (playlistItems.insert)
 
 #### Input Arguments
 
@@ -103,18 +104,19 @@ Every tool invocation returns an MCP CallToolResult with structured JSON content
 When validation fails or an upstream constraint is encountered, `is_error` is set to `true` with one of the following codes:
 
 - `INVALID_ARGUMENT`
-- `DRAFT_NOT_FOUND`
 - `DRAFT_EXPIRED`
 - `DRAFT_STALE`
+- `CONFIRMATION_MISMATCH`
+- `CONFIRMATION_REUSED`
 - `CONFIRMATION_DECLINED`
-- `CONFIRMATION_EXPIRED`
 - `CONFIRMATION_UNAVAILABLE`
-- `AUTH_REQUIRED`
 - `AUTH_REAUTHORIZATION_REQUIRED`
-- `WRITE_CONSENT_REQUIRED`
+- `SCOPE_INSUFFICIENT`
 - `CHANNEL_REQUIRED`
-- `UPSTREAM_ERROR`
-- `QUOTA_EXHAUSTED`
+- `QUOTA_BUDGET_INSUFFICIENT`
+- `QUOTA_EXHAUSTED_UPSTREAM`
+- `RATE_LIMITED`
+- `PERMISSION_DENIED`
 
 ---
 
@@ -123,8 +125,8 @@ When validation fails or an upstream constraint is encountered, `is_error` is se
 **Description:** Discover candidate videos and build an immutable, expiring constrained playlist draft without modifying YouTube (FR-5.1, FR-5.1a, FR-5.2, FR-5.3, FR-6.2, read only).
 
 - **SRS Requirements:** `FR-5.1, FR-5.1a, FR-5.2, FR-5.3, FR-6.2`
-- **Side Effects:** Creates an immutable, expiring local draft in SQLite (no YouTube writes)
-- **Quota Cost:** Preflights worst case 50 + 50 * max_videos units; charges only actual discovery search and video list calls (100 search units + candidate batches)
+- **Side Effects:** Creates an immutable, 10 minute expiring local draft in server memory (no YouTube writes)
+- **Quota Cost:** Preflights read cost + worst case 50 + 50 * max_videos write units; charges only actual discovery reads (<= 3 search calls + <= 5 list units)
 
 #### Input Arguments
 
@@ -161,8 +163,10 @@ When validation fails or an upstream constraint is encountered, `is_error` is se
 
 - `INVALID_ARGUMENT`
 - `CONSTRAINTS_UNSATISFIABLE`
-- `UPSTREAM_ERROR`
-- `QUOTA_EXHAUSTED`
+- `QUOTA_BUDGET_INSUFFICIENT`
+- `QUOTA_EXHAUSTED_UPSTREAM`
+- `RATE_LIMITED`
+- `PERMISSION_DENIED`
 
 ---
 
@@ -242,7 +246,7 @@ When validation fails or an upstream constraint is encountered, `is_error` is se
 
 - **SRS Requirements:** `FR-3.1, FR-3.2, FR-3.3, FR-6.2, INV-01`
 - **Side Effects:** None (read only personal library aggregation and candidate scoring)
-- **Quota Cost:** 1 unit per personal library page + 100 search units per topic query + 1 unit per candidate batch
+- **Quota Cost:** <= 3 search calls (0 default units; 100 units per search when configured) + <= 25 list units
 
 #### Input Arguments
 
@@ -272,10 +276,11 @@ When validation fails or an upstream constraint is encountered, `is_error` is se
 
 - `INVALID_ARGUMENT`
 - `INSUFFICIENT_USER_SIGNAL`
-- `AUTH_REQUIRED`
 - `AUTH_REAUTHORIZATION_REQUIRED`
-- `UPSTREAM_ERROR`
-- `QUOTA_EXHAUSTED`
+- `QUOTA_BUDGET_INSUFFICIENT`
+- `QUOTA_EXHAUSTED_UPSTREAM`
+- `RATE_LIMITED`
+- `PERMISSION_DENIED`
 
 ---
 
@@ -285,7 +290,7 @@ When validation fails or an upstream constraint is encountered, `is_error` is se
 
 - **SRS Requirements:** `FR-2.1, FR-2.2, FR-6.2, INV-01`
 - **Side Effects:** None (read only discovery and local metadata similarity)
-- **Quota Cost:** 100 search units + 1 unit per candidate channel batch (max 102 units)
+- **Quota Cost:** <= 1 search call (0 default units; 100 units when configured) + <= 32 list units
 
 #### Input Arguments
 
@@ -314,9 +319,10 @@ Every tool invocation returns an MCP CallToolResult with structured JSON content
 When validation fails or an upstream constraint is encountered, `is_error` is set to `true` with one of the following codes:
 
 - `INVALID_ARGUMENT`
-- `CHANNEL_UNAVAILABLE`
-- `UPSTREAM_ERROR`
-- `QUOTA_EXHAUSTED`
+- `QUOTA_BUDGET_INSUFFICIENT`
+- `QUOTA_EXHAUSTED_UPSTREAM`
+- `RATE_LIMITED`
+- `PERMISSION_DENIED`
 
 ---
 
@@ -326,7 +332,7 @@ When validation fails or an upstream constraint is encountered, `is_error` is se
 
 - **SRS Requirements:** `FR-1.1, FR-1.2, FR-1.3, FR-6.2, INV-01`
 - **Side Effects:** None (read only discovery and local TF IDF ranking)
-- **Quota Cost:** 100 search units (or 1 search call in fixture mode) + 1 unit per candidate video batch (max 102 units)
+- **Quota Cost:** <= 1 search call (0 default units; 100 units when configured) + <= 2 list units
 
 #### Input Arguments
 
@@ -357,8 +363,10 @@ When validation fails or an upstream constraint is encountered, `is_error` is se
 
 - `INVALID_ARGUMENT`
 - `VIDEO_UNAVAILABLE`
-- `UPSTREAM_ERROR`
-- `QUOTA_EXHAUSTED`
+- `QUOTA_BUDGET_INSUFFICIENT`
+- `QUOTA_EXHAUSTED_UPSTREAM`
+- `RATE_LIMITED`
+- `PERMISSION_DENIED`
 
 ---
 
@@ -397,8 +405,10 @@ When validation fails or an upstream constraint is encountered, `is_error` is se
 
 - `INVALID_ARGUMENT`
 - `VIDEO_UNAVAILABLE`
-- `UPSTREAM_ERROR`
-- `QUOTA_EXHAUSTED`
+- `QUOTA_BUDGET_INSUFFICIENT`
+- `QUOTA_EXHAUSTED_UPSTREAM`
+- `RATE_LIMITED`
+- `PERMISSION_DENIED`
 
 ---
 
@@ -424,7 +434,8 @@ Resources allow MCP hosts to inspect live server metrics and aggregated user con
 | `search_calls.used` | `integer` | Search calls dispatched during the current Pacific Time day |
 | `search_calls.remaining` | `integer` | Remaining search calls available before exhaustion |
 | `reset_at` | `string` | ISO 8601 timestamp of the next midnight Pacific Time reset |
-| `timezone` | `string` | Quota tracking timezone (America/Los_Angeles) |
+| `reset_timezone` | `string` | Quota tracking timezone (America/Los_Angeles) |
+| `upstream_exhausted` | `boolean` | Whether upstream YouTube API returned quotaExceeded for the current day |
 
 ---
 
@@ -432,19 +443,23 @@ Resources allow MCP hosts to inspect live server metrics and aggregated user con
 
 **Resource Name:** User Context and Topic Profile  
 **MIME Type:** `application/json`  
-**Description:** Aggregated user context with zero PII, including channel ID, signal counts, and topic interest distribution.  
-**Quota Cost:** 0 units (cached/local aggregate read)
+**Description:** Aggregated user engagement context with zero PII, including duration buckets, timestamp coverage, and top topic aggregates.  
+**Quota Cost:** 0 units when cached (aggregate library read)
 
 #### JSON Payload Fields
 
 | Field | Type | Description |
 |---|---|---|
-| `channel_id` | `string` | Authenticated YouTube channel ID or empty string |
-| `has_channel` | `boolean` | Whether the authenticated user owns a YouTube channel |
-| `total_signals` | `integer` | Total engagement signals aggregated across subscriptions, playlists, and likes |
-| `subscriptions_count` | `integer` | Number of active channel subscriptions |
-| `playlists_count` | `integer` | Number of user created or saved playlists |
-| `liked_videos_count` | `integer` | Number of liked videos accessible in personal library |
-| `topic_distribution` | `object` | Map of topic categories to normalized interest weights [0.0, 1.0] |
+| `timeframe` | `string` | Active aggregation lookback window (default 90d) |
+| `cadence_status` | `string` | Confidence guard indicator (sufficient_dated_data or insufficient_dated_data) |
+| `total_signals` | `integer` | Total deduplicated explicit library signals aggregated |
+| `source_counts` | `object` | Signal counts grouped by source (liked_video, subscription, playlist_item) |
+| `timestamp_coverage` | `object` | Counts of dated, undated, and first_observed signals across sources |
+| `duration_buckets` | `object` | Counts across short (<4m), medium (4m to 20m), long (>20m), and excluded items |
+| `top_topics` | `array` | Aggregated ranked topic keywords without raw video or channel IDs |
+| `top_categories` | `array` | Aggregated video category distributions |
+| `monthly_trends` | `array` | Monthly activity counts based strictly on event timestamps |
+| `period_comparison` | `object` | Current versus preceding period comparison status and delta |
+| `watch_history_disclaimer` | `string` | Explicit statement that aggregates exclude YouTube watch history |
 
 ---

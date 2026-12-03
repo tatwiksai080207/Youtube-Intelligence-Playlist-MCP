@@ -169,7 +169,7 @@ def test_import_lint_statistics_never_in_forbidden_metadata_requests() -> None:
 async def test_server_runtime_initialization_registers_exact_tools_and_resources(
     tmp_path: Path,
 ) -> None:
-    """build_server_runtime registers exactly the 8 SRS Section 3.1 tools and 2 static resources."""
+    """build_server_runtime registers exactly the 9 SRS Section 3.1 tools and 2 static resources."""
     config = AppConfig(
         provider_mode="fixture",
         data_dir=tmp_path / "data",
@@ -185,6 +185,7 @@ async def test_server_runtime_initialization_registers_exact_tools_and_resources
     expected_tools = {
         "get_video_details",
         "get_similar_videos",
+        "get_similar_channels",
         "get_recommendations",
         "analyze_engagement",
         "draft_curated_playlist",
