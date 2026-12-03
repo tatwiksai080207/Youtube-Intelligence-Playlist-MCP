@@ -33,7 +33,7 @@ This document records formal evaluations of every Agent Skill before each stage 
 
 ### Observations and Adjustments from Stage 1 Evaluation
 1. **Log Format Alignment (`SKILL.md` vs `brain/log.md`):** During `TS-02` and `SR-02`, `skills/brain-ingest/SKILL.md` step 6 documented a 5 column log example starting with `brain-ingest` before `<Full Member Name>`, whereas `brain/log.md` defines 4 columns (`| Timestamp | Actor | Action | Output / Notes |`). In `TS-03`, `skills/brain-ingest/SKILL.md` step 6 was updated to match the 4 column table, and `brain/log.md` entries were normalized so the team member appears under `Actor` and the `brain-ingest` task appears under `Action`.
-2. **Windows Local Validator Unit Tests (`tests/unit/test_validators.py`):** Running `pytest` directly on Windows reports 28 path separator assertion mismatches in `test_validators.py` because test fixtures compare `brain/...` with forward slashes against Windows `Path.relative_to` backslashes in stderr, whereas Linux CI (`ubuntu-latest`) runs and passes all 55 tests with 100 percent coverage. CLI execution of `validate_brain.py` and `validate_skills.py` passes cleanly on both Windows and Linux.
+2. **Windows Local Validator Unit Tests (`tests/unit/test_validators.py`):** In early Stage 1 runs on Windows, `test_validators.py` reported 28 path separator assertion mismatches because test fixtures expected `/` while `Path.relative_to` emitted `\` in stderr on Windows; Linux CI (`ubuntu-latest`) passed all 55 tests cleanly. After path normalization fixes (`.as_posix()`), `tests/unit/test_validators.py` passes all `50/50` parameterized cases natively on Windows (`win32`) as well as Linux CI, and `validate_brain.py` and `validate_skills.py` pass on both OSes.
 
 ---
 

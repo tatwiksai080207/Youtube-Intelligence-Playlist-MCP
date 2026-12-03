@@ -10,7 +10,7 @@
 
 ## Architectural Boundaries
 
-All four analysis tools (`get_video_details`, `get_similar_videos`, `get_similar_channels`, `get_recommendations`, `analyze_engagement`) share strict boundary invariants:
+All five analysis tools (`get_video_details`, `get_similar_videos`, `get_similar_channels`, `get_recommendations`, `analyze_engagement`) share strict boundary invariants:
 
 1. **Strict Input Validation Before Quota (`INV-02`, `NFR-5`):** Every MCP call validates JSON arguments against strict `additionalProperties: false` schemas in `src/yt_intel_mcp/schemas/` and parses video/channel IDs locally via `yt_intel_mcp.validation` before calling `QuotaGuard.preflight` or dispatching any provider call.
 2. **Provider Isolation (`SE-6`, `INV-19`):** Domain modules (`validation`, `analysis`, `sanitize`) accept and return frozen dataclasses (`VideoMeta`, `ChannelMeta`, `UserEvent`) and invoke only async methods on `YouTubeProvider`. HTTP clients never enter analysis modules.
@@ -120,7 +120,7 @@ sequenceDiagram
 |---|---|---|---|
 | `src/yt_intel_mcp/schemas/` | `TS-04` | Strict draft 2020-12 JSON Schemas with `additionalProperties: false` | `NFR-5`, `INV-01` |
 | `src/yt_intel_mcp/validation/ids.py` | `TS-06` | Extract video IDs, channel IDs/handles, and playlist IDs locally | `INV-02`, zero provider calls |
-| `src/yt_intel_mcp/analysis/similarity.py` | `TS-08` | Sublinear TF IDF, duration closeness, redistribution, MMR diversity | `INV-01`, `NFR-1` (`<= 150 ms`) |
+| `src/yt_intel_mcp/similarity/` (`text.py`, `videos.py`, `channels.py`) | `TS-08`, `TS-10`, `TS-11` | Sublinear TF IDF, duration closeness, redistribution, MMR diversity | `INV-01`, `NFR-1` (`<= 150 ms`) |
 | `src/yt_intel_mcp/analysis/engagement.py` | `TS-07`, `TS-14` | Duration buckets, zero division comparison guard, cadence guard, aggregates | `INV-07`, `INV-08`, `INV-09` |
-| `src/yt_intel_mcp/analysis/profile.py` | `TS-12` | Deduplicate explicit signals, decay dated events, `0.5` undated weight | `INV-04`, `INV-05`, `INV-06` |
-| `src/yt_intel_mcp/analysis/tools.py` | `TS-10`..`TS-14` | Orchestrate preflight, provider reads, scoring, sanitization, envelopes | `INV-02`, `INV-19`, `INV-22` |
+| `src/yt_intel_mcp/analysis/` (`events.py`, `profile.py`, `recommend.py`) | `TS-12`, `TS-13` | Deduplicate explicit signals, decay dated events, `0.5` undated weight, recommendations | `INV-04`, `INV-05`, `INV-06` |
+| `src/yt_intel_mcp/tools/` | `TS-09`..`TS-14` | Orchestrate preflight, provider reads, scoring, sanitization, envelopes | `INV-02`, `INV-19`, `INV-22` |

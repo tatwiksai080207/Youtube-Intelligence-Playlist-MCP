@@ -23,9 +23,10 @@ Whenever a real defect is discovered during integration testing, system testing,
 | Defect ID / Issue | Date Found | Stage | Found By | Affected Req(s) | Root Cause Summary | Fix Branch & PR | Regression Test (`TQ-8`) | Status |
 |---|---|---|---|---|---|---|---|---|
 | *(None logged in Stage 1 or Stage 2)* | — | — | — | — | — | — | — | — |
-| *(None logged in Stage 3 audit — MF-17)* | 2026-11-28 | Stage 3 | Mohammed Farhan | TQ-8, SDLC | Audit of all 28 Stage 3 tasks (PRs #41 through #95) confirmed clean fixture-based testing and zero reported defect issues | — | Verified in PR CI suite | CLOSED |
+| *(None logged in Stage 3 audit — MF-17)* | 2026-11-28 | Stage 3 | Mohammed Farhan | TQ-8, SDLC | Audit of all 28 Stage 3 tasks (PRs #41 through #95) confirmed clean fixture-based testing and zero reported defect issues at Stage 3 close | — | Verified in PR CI suite | CLOSED |
+| `#110` (Coherence Audit Defect) | 2026-12-02 | Stage 4 Coherence Audit | Madire Shiva Reddy & Molleti Tatwik Sai | FR-2.1, SE-7, NFR-9, TQ-8 | `get_similar_channels` (`TS-11`, PR `#101`) merged after `server.py` (`SR-15`) and `docs/user/guide.md` (`TS-16`) without runtime registration or smoke count update; `SR-17` developer docs (`PR #95`), `docs/testing/test-plan.md`, `docs/testing/ci-results.md`, and `stage-3-review.md` contained drifted test/module names, nonexistent error codes/env vars, and nonexistent SQLite tables | `tatwik/fix-coherence-and-report` (pending PR) | `tests/unit/test_smoke.py`, `tests/unit/test_import_lint.py`, `tests/system/test_harness.py`, `tests/unit/test_tool_reference.py` | FIX IN PR (Issue #110) |
 
-*(Note: Pre existing Windows `Path.relative_to` backslash vs POSIX slash assertion mismatch in `tests/unit/test_validators.py` observed on Windows local runs is documented in `docs/testing/skill-evals.md` and `docs/testing/test-plan.md`; Linux `ubuntu-latest` CI passes cleanly. If prioritized for Windows parity, track via a dedicated `type:defect` issue and fix PR under this log.)*
+*(Note: Historical Stage 1/2 Windows backslash mismatch in `tests/unit/test_validators.py` noted in `docs/testing/skill-evals.md` and `docs/testing/test-plan.md` has been resolved via `.as_posix()` path normalization; all `50/50` parameterized cases in `test_validators.py` now pass natively on both Windows and Linux.)*
 
 ## 3. Defect Entry Template (`TQ-8`)
 

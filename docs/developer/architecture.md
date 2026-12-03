@@ -32,7 +32,7 @@ The server follows a layered architecture with explicit, unidirectional dependen
                                      v
 +--------------------------------------------------------------------------+
 |                    Cached YouTube Provider Layer                         |
-|   src/yt_intel_mcp/provider/cache.py (TTL In Memory / SQLite Cache)      |
+|   src/yt_intel_mcp/cache.py (MetadataCache / CachedYouTubeProvider)      |
 +------------------------------------+-------------------------------------+
                                      |
                                      v
@@ -45,7 +45,7 @@ The server follows a layered architecture with explicit, unidirectional dependen
 +-------------------------------------+ +----------------------------------+
 |      Fixture Provider               | |        Live Provider             |
 |  src/yt_intel_mcp/provider/         | |  src/yt_intel_mcp/provider/      |
-|  fixture.py                         | |  live.py (Google API Client)     |
+|  fixture.py                         | |  live.py (Direct HTTPS REST)     |
 +-------------------------------------+ +----------------------------------+
 ```
 
@@ -53,43 +53,42 @@ The server follows a layered architecture with explicit, unidirectional dependen
 
 The server runtime is assembled in `src/yt_intel_mcp/server.py` via `build_server_runtime(...)`:
 
-1. **Configuration Loading:** `AppConfig.from_env()` loads settings from environment variables with safe defaults.
-2. **Persistent Store Initialization:** `SQLiteStore.from_config(config)` connects to the local SQLite database in WAL mode and runs necessary table migrations.
+1. **Configuration Loading:** `load_config()` in `src/yt_intel_mcp/config.py` loads `AppConfig` settings from environment variables with safe defaults.
+2. **Persistent Store Initialization:** `SQLiteStore.from_config(config)` connects to the local SQLite database in WAL mode and initializes the operational tables (`quota_ledger`, `cache_entries`, `first_observed`).
 3. **Quota Ledger Creation:** `PersistentQuotaLedger(store, config.quota)` initializes the dual budget tracking mechanism.
-4. **Token and Draft Stores:** `EncryptedTokenStore` (AES 256 GCM / keyring), `SQLitePlaylistDraftStore`, and `SQLiteConfirmationStore` are wired to the SQLite database.
+4. **Token and Draft Stores:** `TokenStore.from_config(config)` handles OS keyring and `AES-256-GCM` fallback credentials (`tokens.enc`), while `DraftStore(config=cfg.draft)` and `ConfirmationTokenStore()` manage expiring playlist drafts and single use confirmation tokens in server memory (`ADR-0006`).
 5. **Base Provider Selection:** Either `LiveYouTubeProvider` or `FixtureYouTubeProvider` is instantiated based on `config.provider_mode`.
-6. **Metadata Caching:** `CachedYouTubeProvider` wraps the base provider with TTL caching for video details and channel metadata (`FR-6.3`, `NFR-1`).
-7. **Tool and Resource Registration:** All 8 MCP tools and 2 static resources (`youtube://metrics/quota`, `youtube://user/context`) are registered onto the `MCPServer` instance.
+6. **Metadata Caching:** `CachedYouTubeProvider` wraps the base provider with TTL caching for video, channel, search, category, and user list metadata (`FR-6.3`, `NFR-1`).
+7. **Tool and Resource Registration:** All 9 MCP tools (`get_video_details`, `get_similar_videos`, `get_similar_channels`, `get_recommendations`, `analyze_engagement`, `draft_curated_playlist`, `create_curated_playlist`, `get_quota_status`, `get_auth_status`) and 2 static resources (`youtube://metrics/quota`, `youtube://user/context`) are registered onto the `MCPServer` instance.
 
 ## 4. Subsystem Details
 
 ### Similarity and Recommendation Engine (`similarity/`, `analysis/`)
-- Uses TF IDF vectorization over objective textual fields (title, tags, description) combined with duration proximity and category matching.
-- Personal recommendations aggregate explicit user signals (subscriptions, playlists, liked videos) with exponential half life decay based on observation age (`FR-3.2`, `ADR-0007`).
-- Zero popularity bias is enforced: candidate pool selection and ranking never query or use view or like metrics.
+- Uses sublinear TF IDF cosine similarity over objective fields (`title`, `tags`, `description`, plus `category` and `duration` for videos; `topic_categories`, `keywords`, and recent uploads for channels) with dynamic weight redistribution when seed signals are missing (`ADR-0003`).
+- Personal recommendations aggregate explicit user signals (`liked_video`, `subscription`, `playlist_item`) with a 90 day exponential half life decay for dated items and fixed `0.5` neutral weight for undated or `first_observed` items (`FR-3.2`, `ADR-0007`).
+- Zero popularity bias is enforced: candidate pool selection and ranking never query or use view, like, or subscriber metrics.
 
 ### Constraint Satisfaction Playlist Solver (`playlist/`)
-- Draft creation solves a multi dimensional subset sum problem to fit candidate videos within the target duration window `[T * (1 - tolerance), T]` without exceeding target minutes `T`.
-- Filters candidates by language (checking BCP 47 primary subtag against `snippet.defaultAudioLanguage`), duration bounds, live stream exclusion, and privacy status.
-- Yields immutable drafts stored in SQLite with unique identifiers, valid for 1 hour.
+- Draft creation solves a cardinality bounded subset selection problem using exact branch and bound for small candidate sets and bucketed DP plus local search (validated against exact integer seconds) for up to 200 candidates within 500 ms, fitting inside `[T * (1 - tolerance), T]` without exceeding target minutes `T`.
+- Filters candidates by spoken audio language (`snippet.defaultAudioLanguage` primary subtag only, never `defaultLanguage`), duration bounds, live stream exclusion, and public/available status.
+- Yields frozen immutable drafts held in `DraftStore` with unique draft identifiers (`draft_id`), expiring after 10 minutes (`DraftConfig.ttl_seconds = 600` per `FR-5.3`).
 
 ### Trusted Human Confirmation Architecture (`confirmation/`)
-- Playlist write execution strictly requires a valid confirmation token issued through trusted human interaction (`ADR-0004`).
-- **Channel A (MCP Elicitation):** When the host client supports the MCP elicitation capability, an interactive confirmation dialog prompts the user with playlist title, video count, total duration, and quota cost.
-- **Channel B (Loopback Page):** Fallback mechanism binds a temporary one time HTTP server to `127.0.0.1` and displays an out of band review page. The user approves by clicking a confirmation button, generating an HMAC SHA 256 token.
-- Confirmation tokens are single use, valid for 10 minutes, and strictly bound to the specific draft ID and session.
+- Playlist write execution strictly requires a valid single use confirmation token minted server side after trusted human interaction (`ADR-0004`).
+- **Channel A (MCP Elicitation):** When the host client supports the MCP `elicitation` capability, an interactive confirmation dialog prompts the user with authenticated account identity, playlist title, privacy setting, ordered videos, total duration, and expiry.
+- **Channel B (Loopback Page):** Fallback mechanism binds a temporary one time HTTP server strictly to `127.0.0.1` on an unguessable CSPRNG path (`secrets.token_urlsafe(32)`) and displays a sanitized, HTML escaped confirmation page protected by CSP headers and a CSRF token verified via `secrets.compare_digest`.
+- Accepting on either channel instructs `ConfirmationTokenStore` to mint a single use server held `ConfirmationToken` bound to `(channel_id, draft_id, ordered_video_ids, title, privacy_status, expires_at_utc)`, never exposed to the LLM.
 
 ### OAuth and Token Management (`auth/`)
-- Employs Authorization Code flow with Proof Key for Code Exchange (PKCE) per RFC 7636.
-- Least privilege scope progression: initial authentication requests read only scope (`youtube.readonly`); write scope (`youtube.force-ssl`) is requested separately only when the user confirms creating a playlist.
-- Stored credentials are encrypted at rest using OS keyring (primary) with AES 256 GCM fallback (`ADR-0006`).
+- Employs Authorization Code flow with Proof Key for Code Exchange (PKCE, `S256`) per RFC 7636 over an ephemeral `127.0.0.1` callback listener.
+- Least privilege scope progression: initial authentication requests read only scope (`youtube.readonly`); write scope (`youtube.force-ssl`) is requested via a separate full consent flow only when creating a playlist (`FR-7.1`, `C-7`).
+- Stored credentials are encrypted at rest using OS keyring (primary) with `AES-256-GCM` (`tokens.enc`) fallback (`ADR-0006`) and never enter SQLite, logs, or tool outputs.
 
 ## 5. Storage Schema and Data Model
 
-The SQLite database (`yt_intel.db`) contains the following tables:
-- `quota_daily_ledger`: Tracks date, units used, search calls used, and last update timestamp.
-- `oauth_tokens`: Stores encrypted token bundles with AES 256 GCM ciphertext, IV, and auth tag.
-- `playlist_drafts`: Holds serialized JSON candidate items, topic, target duration, language, and expiration timestamp.
-- `confirmation_tokens`: Stores single use confirmation tokens, bound draft ID, channel ID, and consumed status.
-- `event_observations`: Tracks explicit library items and their `first_observed` timestamps for half life weighting.
-- `metadata_cache`: Stores cached video and channel responses with expiration timestamps.
+Per `ADR-0006`, non secret operational persistence lives in `<data_dir>/yt_intel.db` (SQLite WAL mode managed by `SQLiteStore` in `src/yt_intel_mcp/store.py`) across three tables:
+- `quota_ledger`: Tracks `budget_date` (Pacific Time calendar day), `units_used`, `search_calls_used`, `upstream_exhausted`, `exhausted_until_utc`, and `updated_at_utc`.
+- `cache_entries`: Stores serialized objective metadata (`payload_json`), `entry_kind` (`videos`, `channels`, `searches`, `user_lists`, `categories`), `is_personal` flag (for revoke purge), `created_at_utc`, and `expires_at_utc`.
+- `first_observed`: Tracks explicit library items `(source, item_id)` and monotonic `first_observed_utc` timestamps for undated items (`ADR-0007`), purged on auth revoke.
+
+OAuth tokens reside strictly outside SQLite inside the OS keyring or `AES-256-GCM` encrypted `tokens.enc`, while expiring `PlaylistDraft` records and `ConfirmationToken` objects live strictly in server memory (`DraftStore`, `ConfirmationTokenStore`).

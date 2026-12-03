@@ -30,6 +30,7 @@ from yt_intel_mcp.tools.draft_curated_playlist import register_draft_curated_pla
 from yt_intel_mcp.tools.get_auth_status import register_auth_status
 from yt_intel_mcp.tools.get_quota_status import register_quota_status
 from yt_intel_mcp.tools.get_recommendations import register_get_recommendations
+from yt_intel_mcp.tools.get_similar_channels import register_get_similar_channels
 from yt_intel_mcp.tools.get_similar_videos import register_get_similar_videos
 from yt_intel_mcp.tools.get_video_details import register_get_video_details
 
@@ -140,6 +141,12 @@ def build_server_runtime(
             quota_guard=effective_quota,
         )
         register_get_similar_videos(
+            server,
+            provider=effective_provider,
+            quota_guard=effective_quota,
+            similarity_config=cfg.similarity,
+        )
+        register_get_similar_channels(
             server,
             provider=effective_provider,
             quota_guard=effective_quota,

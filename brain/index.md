@@ -53,6 +53,7 @@ issues:
   - "#96"
   - "#98"
   - "#100"
+  - "#110"
 prs:
   - "#10"
   - "#13"
@@ -202,6 +203,7 @@ Welcome to the central knowledge vault for the YouTube Video Intelligence MCP Se
 - [[brain/inbox/ai-session-2026-11-28-shiva-SR-18|AI Session SR-18]]: Finalize traceability matrix audit, resolve Decision Register gaps (G-01, G-04), and prepare v1.0.0 release changelog (Issue #104, PR #105).
 - [[brain/inbox/ai-session-2026-11-28-tatwik-TS-15|AI Session TS-15]]: Verify stdio MCP tool/resource discovery, `get_video_details` read call, elicitation fallback, and local CLI host observations in `docs/testing/host-compatibility.md` (Issue #106, PR #107).
 - [[brain/inbox/ai-session-2026-11-28-shiva-SR-16|AI Session SR-16]]: Implement scheduled live API test workflow with hard quota cap and budget abort dry run tests (Issue #108, PR #109).
+- [[brain/inbox/ai-session-2026-12-02-tatwik-coherence|AI Session 2026-12-02 Coherence Audit and Report]]: Wire `get_similar_channels` into runtime server, repair stale developer/testing docs, add unified index docs (`design.md`, `testing.md`, `defects.md`), and author final `docs/report.md` and `README.md` (Issue #110, pending PR).
 
 ## Logs and Reviews
 - [[brain/log|Activity Log]]: Chronological records of project runs and AI sessions.

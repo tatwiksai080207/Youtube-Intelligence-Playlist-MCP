@@ -72,7 +72,7 @@ All 28 Stage 3 tasks (`SR-08` through `SR-15`, `SR-17`, `TS-06` through `TS-14`,
 | `SR-08`: Fixture Provider & Scrubber | Shiva | `#40` | `#41` | `src/yt_intel_mcp/provider/fixture.py`, `tests/integration/test_fixture_provider.py` |
 | `SR-09`: MCP System Test Harness | Shiva | `#42` | `#43` | `tests/system/conftest.py`, `tests/system/test_harness.py`, `docs/developer/testing.md` |
 | `SR-10`: Persistent Quota Ledger & Preflight | Shiva | `#44` | `#45` | `src/yt_intel_mcp/quota/ledger.py`, `tests/quota/test_quota_preflight.py` |
-| `SR-11`: TTL Metadata Cache & Upstream Exhaustion | Shiva | `#46` | `#47` | `src/yt_intel_mcp/cache/backend.py`, `tests/integration/test_cache.py` |
+| `SR-11`: TTL Metadata Cache & Upstream Exhaustion | Shiva | `#46` | `#47` | `src/yt_intel_mcp/cache.py`, `tests/integration/test_cache.py` |
 | `TS-06`: Video and Channel ID/URL Validation | Tatwik | `#48` | `#49` | `src/yt_intel_mcp/validation/ids.py`, `tests/unit/test_validation_ids.py` |
 | `MF-07`: Untrusted Metadata Sanitisation | Farhan | `#50` | `#51` | `src/yt_intel_mcp/sanitize.py`, `tests/security/test_sanitize.py` |
 | `TS-07`: ISO-8601 Duration Parser | Tatwik | `#52` | `#53` | `src/yt_intel_mcp/durations.py`, `tests/unit/test_durations.py` |

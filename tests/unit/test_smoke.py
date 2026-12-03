@@ -44,6 +44,7 @@ async def test_server_registers_all_tools() -> None:
     assert tool_names == {
         "get_video_details",
         "get_similar_videos",
+        "get_similar_channels",
         "get_recommendations",
         "analyze_engagement",
         "draft_curated_playlist",
@@ -65,4 +66,4 @@ async def test_stdio_server_handles_initialize() -> None:
         assert result.server_info.name == "yt-intel-mcp"
         assert result.server_info.version == yt_intel_mcp.__version__
         tools = await session.list_tools()
-        assert len(tools.tools) == 8
+        assert len(tools.tools) == 9

@@ -106,8 +106,9 @@ async def test_TQ_3_stdio_harness_runs_real_subprocess(
     assert stdio_system_harness.initialize_result.server_info.version == __version__
     assert stdio_system_harness.sqlite_path.is_file()
     tool_names = await stdio_system_harness.list_tool_names()
-    assert len(tool_names) == 8
+    assert len(tool_names) == 9
     assert "get_video_details" in tool_names
+    assert "get_similar_channels" in tool_names
     assert "create_curated_playlist" in tool_names
 
 

@@ -90,6 +90,11 @@ Rank candidate videos against a seed video using TF IDF cosine similarity across
 - **Example arguments:** `{"video_id": "dQw4w9WgXcQ", "max_results": 10}`
 - **Typical quota cost:** `<= 1` search call + `2` units.
 
+### `get_similar_channels`
+Discover channels related to a seed YouTube channel (`UC...` ID, `@handle`, or channel URL) using objective channel topics, keywords, and recent upload metadata without subscriber or view counts.
+- **Example arguments:** `{"channel": "@systemscraft", "max_results": 10}`
+- **Typical quota cost:** `<= 1` search call + `<= 32` units.
+
 ### `get_recommendations`
 Build a 90 day half life interest profile from explicit YouTube library actions (`liked_video`, `subscription`, `playlist_item`), exclude already liked or saved videos, and return recommendations with human readable reasons.
 - **Example arguments:** `{"max_results": 10, "sources": ["liked_video", "subscription", "playlist_item"]}`

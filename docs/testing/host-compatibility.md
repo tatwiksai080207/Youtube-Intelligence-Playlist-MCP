@@ -10,7 +10,7 @@
 
 | Host / Client | Version / Mode | Transport | Tool & Resource Discovery | Read Call (`get_video_details`) | Elicitation / Confirmation Capability | Observation Status |
 |---|---|---|---|---|---|---|
-| **Official Python `mcp` SDK Stdio Client** | `mcp` `ClientSession` (`YT_INTEL_PROVIDER=fixture`) | `stdio` | `8` tools and `2` resources discovered | `seedPy00001` succeeded (`10m 20s`, `2` chapters, metadata only summary) | Elicitation dialog when host declares `elicitation`; `127.0.0.1` loopback fallback or `CONFIRMATION_UNAVAILABLE` when omitted (`ST_FR5_CONFIRM`) | **Verified live over stdio** (`2026-11-28`) |
+| **Official Python `mcp` SDK Stdio Client** | `mcp` `ClientSession` (`YT_INTEL_PROVIDER=fixture`) | `stdio` | `9` tools and `2` resources discovered (`8` prior to `2026-12-02` `server.py` wiring fix) | `seedPy00001` succeeded (`10m 20s`, `2` chapters, metadata only summary) | Elicitation dialog when host declares `elicitation`; `127.0.0.1` loopback fallback or `CONFIRMATION_UNAVAILABLE` when omitted (`ST_FR5_CONFIRM`) | **Verified live over stdio** (`2026-11-28`, re-verified `2026-12-02`) |
 | **`scripts/local_check.py` (`SK-2`)** | Repo stdio verification runner (`YT_INTEL_PROVIDER=fixture`) | `stdio` | Initialized cleanly | `get_video_details` (`seedPy00001`) + `get_quota_status` (`0` live units) passed | Read only check (`N/A`) | **Verified live over stdio** (`2026-11-28`) |
 | **Claude Code CLI (`claude.exe`)** | `2.1.322` (`--strict-mcp-config --mcp-config`) | `stdio` | CLI config accepted | Not run (`Not logged in · Please run /login`) | Supports MCP `elicitation` in authenticated Claude Code / Claude Desktop hosts | **Blocked on local auth** (`2026-11-28`) |
 | **Gemini CLI (`gemini.ps1`)** | `0.70.0` (`gemini mcp add --scope project`) | `stdio` | Registered `yt-intel` in project settings | Failed at CLI startup (`This client is no longer supported for Gemini Code Assist for individuals`) | Loopback `127.0.0.1` confirmation fallback when host lacks `elicitation` | **CLI version unsupported** (`2026-11-28`) |
@@ -20,7 +20,7 @@
 ### 2.1 Server Identification and Discovery
 Running `.venv\Scripts\python.exe -m yt_intel_mcp` with `YT_INTEL_PROVIDER=fixture` over `stdio`:
 - **Server Info:** `yt-intel-mcp` version `0.1.0`
-- **Tools Discovered (`8`):** `get_video_details`, `get_similar_videos`, `get_recommendations`, `analyze_engagement`, `draft_curated_playlist`, `create_curated_playlist`, `get_quota_status`, `get_auth_status`
+- **Tools Discovered (`9`, updated 2026-12-02 after wiring `get_similar_channels` into `server.py`):** `get_video_details`, `get_similar_videos`, `get_similar_channels`, `get_recommendations`, `analyze_engagement`, `draft_curated_playlist`, `create_curated_playlist`, `get_quota_status`, `get_auth_status` *(Note: initial `TS-15` check on `2026-11-28` had observed 8 tools prior to wiring `get_similar_channels` in `src/yt_intel_mcp/server.py`.)*
 - **Resources Discovered (`2`):** `youtube://user/context`, `youtube://metrics/quota`
 
 ### 2.2 Read Call Observation
