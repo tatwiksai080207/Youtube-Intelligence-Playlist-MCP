@@ -104,6 +104,7 @@ prs:
   - "#107"
   - "#108"
   - "#109"
+  - "#111"
 sources:
   - "Activity records for YouTube Video Intelligence MCP Server"
 ---
@@ -171,4 +172,4 @@ Requirements: n/a — activity log recording all project and brain operations.
 | 2026-11-28 23:05 | Madire Shiva Reddy | SR-18 Final Traceability Audit and v1.0.0 Release | Audited traceability matrix, resolved Decision Register entries G-01 and G-04, finalized v1.0.0 CHANGELOG, and recorded [[brain/inbox/ai-session-2026-11-28-shiva-SR-18]] (Issue #104, PR #105) |
 | 2026-11-28 23:17 | Molleti Tatwik Sai | TS-15 MCP Host Compatibility Record | Verified stdio MCP discovery (`8` tools, `2` resources), `get_video_details` read call, elicitation capability (`ST_FR5_CONFIRM`), and local CLI host checks in `docs/testing/host-compatibility.md`, updated `docs/traceability.md`, and recorded [[brain/inbox/ai-session-2026-11-28-tatwik-TS-15]] (Issue #106, PR #107) |
 | 2026-11-28 23:25 | Madire Shiva Reddy | SR-16 Scheduled Live API Test Workflow | Added .github/workflows/live.yml, LiveTestConfig quota adapter, PersistentQuotaLedger.for_live_tests, dry run budget abort unit tests, and recorded [[brain/inbox/ai-session-2026-11-28-shiva-SR-16]] (Issue #108, PR #109) |
-| 2026-12-02 22:20 | Molleti Tatwik Sai | Pre Submission Coherence Audit and Report | Wired `get_similar_channels` in `src/yt_intel_mcp/server.py`, fixed stale developer and testing docs, added `docs/{design,testing,defects,report}.md` and `README.md`, logged defect entry in `docs/testing/defect-log.md`, and recorded [[brain/inbox/ai-session-2026-12-02-tatwik-coherence]] (Issue #110, pending PR) |
+| 2026-12-02 22:20 | Molleti Tatwik Sai | Pre Submission Coherence Audit and Report | Wired `get_similar_channels` in `src/yt_intel_mcp/server.py`, fixed stale developer and testing docs, added `docs/{design,testing,defects,report}.md` and `README.md`, logged defect entry in `docs/testing/defect-log.md`, and recorded [[brain/inbox/ai-session-2026-12-02-tatwik-coherence]] (Issue #110, PR #111) |

@@ -21,7 +21,8 @@ requirements:
   - TQ-8
 issues:
   - "#110"
-prs: []
+prs:
+  - "#111"
 sources:
   - "Final_SRS_Submission.pdf (version 1.0, checked 2026-12-02)"
   - "docs/testing/defect-log.md (checked 2026-12-02)"
@@ -39,7 +40,7 @@ sources:
 
 ## Verification Run Status
 - Verified offline `pytest -m "not live" --cov=yt_intel_mcp --cov-fail-under=85`, `ruff`, `mypy src`, `scripts/validate_skills.py`, `scripts/validate_brain.py`, `scripts/generate_tool_reference.py --check`, and `scripts/local_check.py`.
-- Tracking defect Issue `#110` with PR creation and back linking on `tatwik/fix-coherence-and-report`.
+- Tracked under Issue `#110` and PR `#111` on branch `tatwik/fix-coherence-and-report`.
 
 ## Related Notes
 - [[brain/index|Second Brain Index]]

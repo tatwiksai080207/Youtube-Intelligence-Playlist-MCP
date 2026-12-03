@@ -129,7 +129,7 @@ Coordination happened on GitHub Issues, PR review threads (`#10` through `#109`)
 | Madire Shiva Reddy | 18 / 18 (`SR-01`..`SR-18`) | 18 | 24 | 60 / 41 | +15,708 / -1,142 | Infrastructure, Providers, Quota, Cache, OAuth, Release |
 | Molleti Tatwik Sai | 18 / 18 (`TS-00`..`TS-17`) | 18 | 25 | 78 / 58 | +11,104 / -630 | Governance, Similarity, Recommendations, Engagement, User Docs |
 | Mohammed Farhan | 18 / 18 (`MF-01`..`MF-18`) | 18 | 24 | 49 / 30 | +11,961 / -344 | CI Validators, Security, Solver, Confirmation, Skills |
-| **Total** | **54 / 54** | **54** | **73** | **187 / 129** | **+38,773 / -2,116** | *(Coherence fixes submitted under Issue `#110` on `tatwik/fix-coherence-and-report`)* |
+| **Total** | **54 / 54** | **54** | **73** | **187 / 129** | **+38,773 / -2,116** | *(Coherence fixes submitted under Issue `#110` and PR `#111` on `tatwik/fix-coherence-and-report`)* |
 
 Tatwik's commit count reflects small formatting and `brain/` back link commits pushed incrementally to PR branches, while Shiva and Farhan frequently amended or squashed local fixes prior to pushing. Total commits (`187`) include `58` PR merge commits alongside `129` authored patch commits.
 
