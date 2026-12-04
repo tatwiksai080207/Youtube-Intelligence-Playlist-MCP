@@ -6,6 +6,13 @@ The format follows Keep a Changelog, and releases correspond to Stage milestones
 
 ## [Unreleased]
 
+### Added
+- **Interactive Setup Wizard and Cross Platform Installers (`#112`, PR `#113`, `#114`, PR `#115`):** Added `src/yt_intel_mcp/setup_wizard.py` (`python -m yt_intel_mcp setup|login|logout`), `setup.ps1`, and `setup.sh` with `--host`, `--no-configure` / `--print-config`, `--skip-login`, `--readonly`, `--provider`, `--client-secret`, `--data-dir`, `--server-name`, `--no-browser`, `-y`/`--yes`, and `--help` support, plus user setup and manual MCP host documentation across `README.md`, `docs/user/guide.md`, and `docs/developer/`.
+- **Coherence Audit Documentation and Unified Indexes (`#110`, PR `#111`, PR `#115`):** Added `README.md`, `docs/design.md`, `docs/testing.md`, `docs/defects.md`, `docs/report.md`, and refreshed test counts, host compatibility records (`docs/testing/host-compatibility.md`), CI snapshots (`docs/testing/ci-results.md`), and `docs/traceability.md`.
+
+### Fixed
+- **Live Testing Defects and Clean Install Portability (`#112`, PR `#113`):** Handled candidate upload `playlistNotFound` `404`s (`ErrorCode.VIDEO_UNAVAILABLE`) inside `get_similar_channels`, fixed `context.elicit` transport error fallback to the `127.0.0.1` loopback confirmation page alongside `webbrowser.open` wiring in `src/yt_intel_mcp/__main__.py`, added explicit `cryptography` and `tzdata` dependencies in `pyproject.toml`, wired `get_similar_channels` in `src/yt_intel_mcp/server.py` (`#110`, PR `#111`), and resolved Windows path validation issues (`test_validators.py`).
+
 ## [1.0.0] - 2026-11-28 (`v1.0.0`)
 
 Stage 4 deliverable baseline: Complete system delivery of the YouTube Video Intelligence MCP Server (`yt-intel-mcp`), end to end traceability matrix audit, resolution of all Architectural Decision Register entries, live demonstration checklist with team viva ownership, and verified compliance across all quality gates.

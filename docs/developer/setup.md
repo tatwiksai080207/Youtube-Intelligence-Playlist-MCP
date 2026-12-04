@@ -32,7 +32,7 @@ source .venv/bin/activate
 
 ## 3. Package and Development Dependencies Installation
 
-Install the package in editable mode with development dependencies:
+Install the package in editable mode with development dependencies (core runtime dependencies including `mcp`, `pydantic`, `keyring`, `cryptography`, and `tzdata` install automatically alongside `[dev]`):
 
 ```bash
 python -m pip install --upgrade pip
@@ -57,6 +57,7 @@ The server configuration (`load_config()` -> `AppConfig` in `src/yt_intel_mcp/co
 | `YT_INTEL_QUOTA_DAILY_UNITS` | `10000` | Daily quota units budget limit (resets midnight Pacific Time). |
 | `YT_INTEL_QUOTA_DAILY_SEARCHES` | `100` | Daily `search.list` call budget limit (resets midnight Pacific Time). |
 | `YT_INTEL_SEARCH_UNIT_COST` | `0` | Per search unit deduction (`0` for separate search bucket or `100` for legacy model). |
+| `YT_INTEL_NO_BROWSER` | unset | Set to `1`, `true`, or `yes` in headless environments to log confirmation URLs to `stderr` instead of opening a browser window. |
 
 For local development and testing, always keep `YT_INTEL_PROVIDER=fixture` to ensure no live quota is consumed:
 
@@ -84,8 +85,8 @@ python scripts/validate_brain.py
 python scripts/generate_tool_reference.py --check
 
 # 3. Check code style and formatting
-ruff check src tests scripts
-ruff format --check src tests scripts
+ruff check .
+ruff format --check .
 
 # 4. Strict type checking
 mypy src
@@ -97,13 +98,17 @@ pytest -m "not live" --cov=yt_intel_mcp --cov-fail-under=85
 ### Platform Note
 Both Linux CI (`ubuntu-latest`) and Windows local runs execute the full offline test suite (`pytest -m "not live"`) cleanly after `.as_posix()` path normalization in the validators.
 
-## 7. Starting the MCP Server Locally
+## 7. Starting the MCP Server and Setup CLI Locally
 
-You can launch the server over stdio to test MCP handshake and tool discovery:
+You can launch the server over stdio or invoke setup, login, and logout utilities directly:
 
 ```powershell
 # Run the server in fixture mode over stdio
 python -m yt_intel_mcp
+
+# Run setup wizard or inspect CLI flags (use setup.ps1 / setup.sh on fresh clones)
+python -m yt_intel_mcp setup --help
+python -m yt_intel_mcp setup --skip-login --no-configure --provider fixture
 ```
 
 Logging outputs strictly to `stderr` so as not to interfere with JSON RPC communication on `stdout`.

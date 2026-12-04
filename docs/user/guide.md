@@ -15,11 +15,24 @@ This guide explains how to install, configure, connect, and use the YouTube Vide
 
 ### Requirements
 - Python `3.11` or newer
-- An MCP compatible host (such as Claude Desktop, Cursor, Gemini CLI, or VS Code)
+- An MCP compatible desktop or CLI host (Antigravity, Claude Desktop, Cursor, VS Code, Claude Code, or Gemini CLI)
 - For live YouTube access: an existing Google Cloud project with YouTube Data API v3 enabled
 
-### Local Setup
-Clone the repository and install the package in editable mode inside a virtual environment:
+### Quick Setup (`setup.ps1` / `setup.sh`)
+Download or clone the repository and run the one command installer inside the project folder:
+
+```powershell
+# Windows (PowerShell)
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
+
+# macOS / Linux (Terminal)
+bash setup.sh
+```
+
+The installer creates `.venv`, installs `yt-intel-mcp`, runs Google OAuth sign in (auto detecting the newest `client_secret_*.json` in `Downloads` or accepting `--client-secret <path>`), and lets you update detected AI apps (`[1]`..`[N]`, `[A]` all, `[S]` print instructions only). Useful flags include `--no-configure`, `--host <targets>`, `--skip-login`, `--readonly`, `--provider <live|fixture>`, `--data-dir <path>`, `--server-name <name>`, `--no-browser`, `--yes`, and `--help`.
+
+### Manual Virtual Environment Setup
+To set up `.venv` manually without running the installer script:
 
 ```bash
 python -m venv .venv
@@ -43,7 +56,7 @@ Do **not** create extra Google Cloud projects for this server. Reuse your existi
    - Add your Google account email address under **Test users**.
 3. Open **APIs & Services > Credentials**:
    - Create an **OAuth client ID** of type **Desktop app**.
-   - Download the client credentials JSON or copy the client ID and client secret into your local environment or configuration (never commit credentials or `.env` files to version control).
+   - Click **Download JSON** and save the `client_secret_*.json` file into your `Downloads` folder (or pass its path to `--client-secret <path>`; never commit credentials or `.env` files to version control).
 4. **Least privilege scopes:**
    - Initial login requests read only access (`https://www.googleapis.com/auth/youtube.readonly`).
    - Write access (`https://www.googleapis.com/auth/youtube.force-ssl`) is requested separately only when creating a confirmed playlist, and only if your account owns a YouTube channel.
@@ -52,21 +65,22 @@ Do **not** create extra Google Cloud projects for this server. Reuse your existi
 
 Because the OAuth consent screen remains in **Testing** mode, Google expires refresh tokens after **7 days**.
 
-- When a refresh token expires or is revoked (`invalid_grant`), the server returns `AUTH_REAUTHORIZATION_REQUIRED`. Re run the OAuth login flow to obtain a fresh token.
+- When a refresh token expires or is revoked (`invalid_grant`), the server returns `AUTH_REAUTHORIZATION_REQUIRED`. Re run `python -m yt_intel_mcp login` (or `setup`) to obtain a fresh token cleanly.
 - Tokens are stored encrypted at rest using the OS keyring when available, with an AES 256 GCM encrypted fallback file (`tokens.enc`) inside your local data directory (`~/.yt-intel-mcp`).
-- Tokens are never returned by tools or written to logs. Revoking authorization deletes stored tokens alongside cached personal lists and local `first_observed` timestamps.
+- Run `python -m yt_intel_mcp logout` at any time to revoke stored tokens and purge cached personal lists alongside `first_observed` timestamps (pass `--data-dir <path>` if using a custom data folder).
+- Tokens are never returned by tools or written to logs.
 
 ## 5. Connecting to an MCP Host
 
-Configure your MCP host to launch `yt-intel-mcp` over stdio. Replace `/path/to/python` with the Python interpreter inside your virtual environment.
+Running `setup.ps1`, `setup.sh`, or `python -m yt_intel_mcp setup` configures **Antigravity**, **Claude Desktop**, **Cursor**, or **VS Code** automatically unless you pass `--no-configure` or choose `[S]`. To configure any MCP host manually, point it to the Python interpreter inside `.venv`:
 
 ### Example MCP Server Entry (`mcpServers`)
 
 ```json
 {
   "mcpServers": {
-    "yt-intel-mcp": {
-      "command": "/path/to/python",
+    "yt-intel": {
+      "command": "/path/to/.venv/python",
       "args": ["-m", "yt_intel_mcp"],
       "env": {
         "YT_INTEL_PROVIDER": "live"
@@ -76,7 +90,7 @@ Configure your MCP host to launch `yt-intel-mcp` over stdio. Replace `/path/to/p
 }
 ```
 
-For offline testing or demonstrations without live API calls, set `"YT_INTEL_PROVIDER": "fixture"`.
+For **VS Code** (`.vscode/mcp.json`), use `"servers"` as the root key and add `"type": "stdio"`. Set `"YT_INTEL_PROVIDER": "fixture"` for zero quota offline demos, or add `"YT_INTEL_NO_BROWSER": "1"` in headless environments so the confirmation URL logs to `stderr`.
 
 ## 6. Available Tools and Resources
 

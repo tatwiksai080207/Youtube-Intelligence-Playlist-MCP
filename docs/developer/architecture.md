@@ -11,7 +11,7 @@ The implementation is bound by the system requirements in `Final_SRS_Submission.
 - **Deterministic Server:** The server executes local metadata ranking, TF IDF scoring, and constraint satisfaction solving locally. It never invokes upstream LLMs or nondeterministic external AI services.
 - **Objective Metadata Only (FR-1.3, FR-2.2, INV-01):** Popularity metrics (view counts, like counts, subscriber counts, and comment counts) never influence similarity scoring, recommendation ranking, or channel discovery. The server never requests the YouTube `statistics` part.
 - **Trusted Confirmation for Side Effects (FR-5.4, NFR-6):** Creating a YouTube playlist requires explicit, out of band human approval. Approval is gathered via MCP elicitation (Channel A) or a local loopback `127.0.0.1` confirmation page (Channel B). Chat text, tool arguments, or video metadata can never authorize writes.
-- **Persistent Dual Quota Enforcement (FR-6, C-01):** The server tracks both daily units (10,000 units per day) and daily search calls (100 `search.list` calls per day) in a persistent SQLite ledger, resetting daily at 00:00 Pacific Time. Every live tool preflights budget before dispatching calls.
+- **Persistent Dual Quota Enforcement (FR-6, C-2):** The server tracks both daily units (10,000 units per day) and daily search calls (100 `search.list` calls per day) in a persistent SQLite ledger, resetting daily at 00:00 Pacific Time. Every live tool preflights budget before dispatching calls.
 
 ## 2. Component Dependency Topology
 
@@ -20,7 +20,7 @@ The server follows a layered architecture with explicit, unidirectional dependen
 ```text
 +--------------------------------------------------------------------------+
 |                            MCP Server Layer                              |
-|   src/yt_intel_mcp/server.py, __main__.py, tools/*, resources/*           |
+|   src/yt_intel_mcp/server.py, __main__.py, setup_wizard.py, tools/*      |
 +------------------------------------+-------------------------------------+
                                      |
                                      v
@@ -51,7 +51,7 @@ The server follows a layered architecture with explicit, unidirectional dependen
 
 ## 3. Runtime Lifecycle and Assembly (`server.py`)
 
-The server runtime is assembled in `src/yt_intel_mcp/server.py` via `build_server_runtime(...)`:
+The server runtime is assembled in `src/yt_intel_mcp/server.py` via `build_server_runtime(...)` (while `src/yt_intel_mcp/__main__.py` routes explicit `setup`, `login`, `logout`, and `--help` CLI subcommands to `src/yt_intel_mcp/setup_wizard.py` and defaults to starting the `stdio` server with `webbrowser.open` fallback unless `YT_INTEL_NO_BROWSER` is set):
 
 1. **Configuration Loading:** `load_config()` in `src/yt_intel_mcp/config.py` loads `AppConfig` settings from environment variables with safe defaults.
 2. **Persistent Store Initialization:** `SQLiteStore.from_config(config)` connects to the local SQLite database in WAL mode and initializes the operational tables (`quota_ledger`, `cache_entries`, `first_observed`).

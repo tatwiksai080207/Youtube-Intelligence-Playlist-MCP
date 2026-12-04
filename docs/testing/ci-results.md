@@ -136,4 +136,14 @@ Following the merges of `TS-11` (`PR #101`), `TS-17` (`PR #103`), `SR-18` (`PR #
 - **Local Check Runner (`scripts/local_check.py`):** Passed end to end (wheel build, test suite, stdio server startup, `get_video_details` + `get_quota_status` fixture fetch, zero live quota).
 - **Scheduled Live Smoke Workflow (`.github/workflows/live.yml`):** Workflow run [`46426082923`](https://github.com/tatwiksai080207/Youtube-Intelligence-Playlist-MCP/actions/runs/46426082923) (`2026-11-30`) triggered on schedule and succeeded (`SKIPPED [1]` because `YOUTUBE_API_KEY` secret is not yet provisioned in repository secrets), consuming zero live API quota.
 
+## 8. Post Release Live Fixes and Setup CLI Verification (`2026-12-04`, Issues `#112` & `#114`)
+
+Following live Antigravity testing (`Issue #112`, `PR #113`) and the setup CLI / documentation enhancements (`Issue #114`, `PR #115` covering `setup_wizard.py`, `setup.ps1`, `setup.sh`, `README.md`, `docs/report.md`, and `docs/`), full verification passed with zero live YouTube API quota consumed:
+
+- **Offline Test Suite (`pytest -m "not live" --cov=yt_intel_mcp --cov-fail-under=85`):** `512 passed`, `1 deselected` (`test_IT_PROV_opt_in_live_api_call`), `0 failed` (including all `16` tests in `tests/unit/test_setup_wizard.py` and regression suites for `#112`).
+- **Coverage:** `91.94%` combined statement and branch coverage (`6,379` statements, `355` missed; `1,966` branches, `260` partial branches across `55` source files; threshold `>= 85%`).
+- **Static Quality (`ruff` & `mypy`):** `ruff check .` clean, `ruff format --check .` clean (`244` files), `mypy src` clean (`0` errors across `55` source files).
+- **Validators, Tool Reference, and `local_check.py`:** `validate_skills.py`, `validate_brain.py`, `generate_tool_reference.py --check`, and all `5` steps of `scripts/local_check.py` passed cleanly.
+- **GitHub Actions CI (`lint-and-validate`):** Passed on `PR #113` (`run 47369229116`), `main` merge (`run 47370566250`), and `PR #115` (`run 47377520734`, including Gitleaks secret scanning).
+
 
