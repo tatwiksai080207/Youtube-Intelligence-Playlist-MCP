@@ -56,6 +56,7 @@ issues:
   - "#110"
   - "#112"
   - "#114"
+  - "#116"
 prs:
   - "#10"
   - "#13"
@@ -104,6 +105,7 @@ prs:
   - "#111"
   - "#113"
   - "#115"
+  - "#117"
 sources:
   - "Course SDLC Specification (checked 2026-11-12)"
 ---
@@ -211,6 +213,7 @@ Welcome to the central knowledge vault for the YouTube Video Intelligence MCP Se
 - [[brain/inbox/ai-session-2026-12-02-tatwik-coherence|AI Session 2026-12-02 Coherence Audit and Report]]: Wire `get_similar_channels` into runtime server, repair stale developer/testing docs, add unified index docs (`design.md`, `testing.md`, `defects.md`), and author final `docs/report.md` and `README.md` (Issue #110, PR #111).
 - [[brain/inbox/ai-session-2026-12-04-tatwik-live-fixes|AI Session 2026-12-04 Live Fixes and User Setup]]: Fix candidate upload 404s in `get_similar_channels`, stdio elicitation fallback to browser `127.0.0.1` confirmation, and clean install portability (`tzdata`, `setup_wizard.py`, `setup.ps1`, `setup.sh`, `README.md`) (Issue #112, PR #113).
 - [[brain/inbox/ai-session-2026-12-04-tatwik-setup-cli|AI Session 2026-12-04 Setup CLI Customization Flags]]: Add scriptable setup CLI customization flags (`--host`, `--no-configure`, `--skip-login`, `--provider`, `--data-dir`, `--client-secret`, `--server-name`, `--no-browser`, `--yes`), installer `--help`, non collapsed manual MCP client guide in `README.md`, and extended unit coverage (Issue #114, PR #115).
+- [[brain/inbox/ai-session-2026-12-04-tatwik-docs-sync|AI Session 2026-12-04 Report Condensation and Docs Sync]]: Streamline `docs/report.md` across all 10 sections and synchronize `CHANGELOG.md`, user/developer guides, testing snapshots, host compatibility, defects summary, and traceability matrix through PR #115 (Issue #116, PR #117).
 
 ## Logs and Reviews
 - [[brain/log|Activity Log]]: Chronological records of project runs and AI sessions.
