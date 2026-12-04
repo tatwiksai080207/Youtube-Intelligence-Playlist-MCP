@@ -29,11 +29,7 @@ pytest -m "not live" --cov=yt_intel_mcp --cov-fail-under=85
 ```
 
 ### Windows Platform Note for `tests/unit/test_validators.py`
-The validator CLI scripts (`validate_skills.py` and `validate_brain.py`) pass on Windows and Linux. On Windows, `tests/unit/test_validators.py` reports 28 expected path separator mismatches where stderr formats relative paths with `\` instead of `/`. Linux CI (`ubuntu-latest`) runs the full `pytest -m "not live"` suite without exclusions. Locally on Windows you can run all non validator suites cleanly with:
-
-```powershell
-pytest -m "not live" --ignore=tests/unit/test_validators.py --cov=yt_intel_mcp --cov-fail-under=85
-```
+Both Windows (`win32`) and Linux (`ubuntu-latest`) execute the entire offline suite (`pytest -m "not live"`, including all `50/50` parameterized cases in `tests/unit/test_validators.py` and `tests/unit/test_setup_wizard.py`) cleanly after `.as_posix()` path normalization, without excluding any files.
 
 ## 3. MCP System Test Harness (`tests/system/conftest.py`)
 
