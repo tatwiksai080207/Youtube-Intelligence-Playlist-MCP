@@ -5,6 +5,7 @@ Requirements: FR-5.4, INV-13, INV-14, INV-22.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from typing import Any
 
@@ -30,6 +31,8 @@ from yt_intel_mcp.confirmation.tokens import (
 )
 from yt_intel_mcp.errors import ErrorCode, ToolError
 from yt_intel_mcp.playlist.drafts import PlaylistDraft
+
+logger = logging.getLogger(__name__)
 
 __all__ = [
     "CONFIRMATION_TOKEN_ID_RE",
@@ -73,14 +76,22 @@ async def request_trusted_confirmation(
             target_session = getattr(context.request_context, "session", None)
 
     if has_elicitation_capability(target_session):
-        return await request_confirmation_via_elicitation(
-            draft,
-            channel_id,
-            token_store,
-            context=context,
-            session=target_session,
-            account_name=account_name,
-        )
+        try:
+            return await request_confirmation_via_elicitation(
+                draft,
+                channel_id,
+                token_store,
+                context=context,
+                session=target_session,
+                account_name=account_name,
+            )
+        except ToolError as exc:
+            if exc.code is not ErrorCode.CONFIRMATION_UNAVAILABLE or not enable_loopback:
+                raise
+            logger.warning(
+                "MCP elicitation unavailable (%s); falling back to loopback confirmation page",
+                exc.message,
+            )
 
     if enable_loopback:
         return await serve_local_confirmation_page(

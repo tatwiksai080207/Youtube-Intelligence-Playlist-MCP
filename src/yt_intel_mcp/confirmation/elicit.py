@@ -122,12 +122,13 @@ async def request_confirmation_via_elicitation(
                 "No valid elicitation dispatcher found on active session.",
                 details={"draft_id": draft.draft_id},
             )
+    except ToolError:
+        raise
     except Exception as exc:
-        logger.warning("MCP elicitation call failed: %s", exc)
-        token_store.mint_for_draft(draft, channel_id, decision=ConfirmationDecision.DECLINE)
+        logger.warning("MCP elicitation unavailable on active transport: %s", exc)
         raise ToolError(
-            ErrorCode.CONFIRMATION_DECLINED,
-            f"Playlist creation confirmation failed or was rejected: {exc}",
+            ErrorCode.CONFIRMATION_UNAVAILABLE,
+            f"MCP elicitation failed on the active transport: {exc}",
             details={"draft_id": draft.draft_id, "error": str(exc)},
         ) from exc
 
