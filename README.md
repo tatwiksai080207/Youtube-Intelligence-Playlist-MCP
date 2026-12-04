@@ -65,9 +65,102 @@ Open **PowerShell** (Windows) or **Terminal** (macOS / Linux) inside the `Youtub
 1. Creates an isolated `.venv` environment and installs `yt-intel-mcp`.
 2. Finds the newest `client_secret_*.json` in your `Downloads` folder (just press **`Enter`** to confirm).
 3. Opens Google Sign In in your browser and saves encrypted OAuth tokens locally inside `~/.yt-intel-mcp` (never inside the repository).
-4. Detects **Antigravity**, **Claude Desktop**, **Cursor**, or **VS Code** on your PC and adds `yt-intel` cleanly in **live** mode without overwriting your other tools.
+4. Prompts you to connect detected AI apps by choosing individual numbers (`[1]`..`[N]`), **`[A]`** for all detected apps, or **`[S]`** to skip automatic file edits and print ready to paste JSON and CLI instructions instead (writes `yt-intel` in **live** mode without overwriting your other tools).
 
-*(Want read only access without playlist creation? Pass `--readonly` at the end of the setup command.)*
+---
+
+### Setup Flags and Custom Modes
+
+If you want to install `.venv` and sign in with Google **without** modifying any AI app configuration file automatically, pass `--no-configure` (or `--print-config`):
+
+* **Windows (PowerShell):**
+
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File .\setup.ps1 --no-configure
+  ```
+
+* **macOS / Linux (Terminal):**
+
+  ```bash
+  bash setup.sh --no-configure
+  ```
+
+Pass `--help` (or `-h`) to inspect all options directly in your terminal. Every setup flag below also works on `.venv` Python via `python -m yt_intel_mcp setup` (and compatible sign in flags `--readonly`, `--data-dir`, `--client-secret`, `--no-browser`, and `--yes` work on `python -m yt_intel_mcp login`):
+
+| Flag | Default | Purpose |
+|---|---|---|
+| `--host <targets>` | Interactive prompt | Configure only specific hosts (`antigravity`, `claude-desktop`, `cursor`, `vscode`, `all`, or `none`). Supports repeated flags or comma separated names; `none` skips all edits and prints manual snippets. |
+| `--no-configure`, `--print-config` | Off | Install `.venv` and finish Google login (unless `--skip-login` is set) without editing any AI app config, then print `mcpServers` JSON, VS Code `servers` JSON, CLI commands, Python path, and data folder path. |
+| `--skip-login` | Off | Skip Google OAuth browser sign in (helpful when only updating host configs or configuring offline `fixture` mode). |
+| `--readonly` | Off | Request read only YouTube access (`youtube.readonly`) instead of read plus playlist creation (`youtube.force-ssl`). |
+| `--provider <live\|fixture>` | `live` | Set `YT_INTEL_PROVIDER` in generated or written MCP server configs (`live` for YouTube API, `fixture` for zero quota local tests). |
+| `--client-secret <path>` | Prompt / `Downloads` | Pass your Google Desktop `client_secret_*.json` path directly without interactive prompts. |
+| `--data-dir <path>` | `~/.yt-intel-mcp` | Store OAuth tokens and SQLite state in a custom folder and include `YT_INTEL_DATA_DIR` inside the generated MCP server `env` block. |
+| `--server-name <name>` | `yt-intel` | Customize the MCP server key name in host config files and printed snippets. |
+| `--no-browser` | Off | Add `YT_INTEL_NO_BROWSER=1` to the MCP server `env` block to disable automatic browser opening during confirmation, and print the Google sign in URL directly during login. |
+| `--yes`, `-y` | Off | Accept defaults automatically (newest `client_secret_*.json` in `Downloads` and currently detected hosts unless `--host` or `--no-configure` overrides them). |
+
+---
+
+## Manual Setup for Any MCP Compatible AI Client
+
+Follow these steps if you want to inspect the exact configuration first or wire up any MCP compatible AI app yourself:
+
+1. **Generate your exact local values (optional helper):** Run `powershell -ExecutionPolicy Bypass -File .\setup.ps1 --no-configure` (Windows) or `bash setup.sh --no-configure` (macOS / Linux), or choose **`[S]`** during interactive setup. The tool installs dependencies, signs in to Google, and prints your exact `.venv` Python path and `~/.yt-intel-mcp` data folder path alongside ready to paste snippets.
+2. **Open your AI app's MCP configuration file:**
+   * **Antigravity:** `~/.gemini/config/mcp_config.json`
+   * **Claude Desktop:** `%APPDATA%\Claude\claude_desktop_config.json` (Windows), `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS), or `~/.config/Claude/claude_desktop_config.json` (Linux)
+   * **Cursor:** `~/.cursor/mcp.json`
+   * **VS Code:** `.vscode/mcp.json` inside your project workspace
+   * **Other MCP hosts:** Open your client's MCP server settings panel or JSON file.
+3. **Add the server entry (`command`, `args`, `env`):**
+   Replace `<PATH_TO_VENV_PYTHON>` with your virtual environment interpreter (for example `C:\\...\\Youtube-Intelligence-Playlist-MCP\\.venv\\Scripts\\python.exe` with doubled backslashes in JSON on Windows, or `/.../.venv/bin/python` on macOS / Linux):
+
+   ```json
+   {
+     "mcpServers": {
+       "yt-intel": {
+         "command": "<PATH_TO_VENV_PYTHON>",
+         "args": ["-m", "yt_intel_mcp"],
+         "env": {
+           "YT_INTEL_PROVIDER": "live"
+         }
+       }
+     }
+   }
+   ```
+
+   * **VS Code difference (`.vscode/mcp.json`):** VS Code uses `"servers"` instead of `"mcpServers"` and requires `"type": "stdio"` inside the server block:
+
+     ```json
+     {
+       "servers": {
+         "yt-intel": {
+           "type": "stdio",
+           "command": "<PATH_TO_VENV_PYTHON>",
+           "args": ["-m", "yt_intel_mcp"],
+           "env": {
+             "YT_INTEL_PROVIDER": "live"
+           }
+         }
+       }
+     }
+     ```
+
+   * **CLI AI tools (Claude Code and Gemini CLI):**
+
+     ```bash
+     # Claude Code CLI
+     claude mcp add --transport stdio yt-intel --env YT_INTEL_PROVIDER=live -- "<PATH_TO_VENV_PYTHON>" -m yt_intel_mcp
+
+     # Gemini CLI
+     gemini mcp add --scope user --transport stdio --trust -e YT_INTEL_PROVIDER=live yt-intel "<PATH_TO_VENV_PYTHON>" -m yt_intel_mcp
+     ```
+
+   *(If you passed `--data-dir` or `--no-browser`, include `"YT_INTEL_DATA_DIR"` and/or `"YT_INTEL_NO_BROWSER": "1"` inside `"env"` or via extra `--env` / `-e` flags. Passing `--no-configure` prints these exact values for you automatically.)*
+4. **Save and restart or refresh your AI app:**
+   * **Antigravity:** Open chat **`...` (Additional Options) -> MCP Servers -> Refresh** (or run `Developer: Reload Window`) and start a **New Conversation**.
+   * **Claude Desktop / Cursor / VS Code:** Fully quit and reopen Claude Desktop or Cursor, or click **Start** above the server entry inside `.vscode/mcp.json`.
 
 ---
 
@@ -109,29 +202,7 @@ Run these single line helpers from inside your `Youtube-Intelligence-Playlist-MC
 * **`AUTH_REAUTHORIZATION_REQUIRED` error:** Google Cloud Testing mode expires refresh tokens after 7 days; run the `login` command in the table above to sign in again cleanly.
 
 <details>
-<summary>Manual Configuration Reference and Environment Variables (for custom MCP hosts)</summary>
-
-### Manual JSON Config (`mcpServers`)
-
-If your MCP host was not updated automatically, point it to your virtual environment Python interpreter (on Windows inside JSON use double backslashes `\\`):
-
-```json
-{
-  "mcpServers": {
-    "yt-intel": {
-      "command": "<PATH_TO_VENV_PYTHON>",
-      "args": ["-m", "yt_intel_mcp"],
-      "env": {
-        "YT_INTEL_PROVIDER": "live"
-      }
-    }
-  }
-}
-```
-
-For **VS Code** (`.vscode/mcp.json`), use `"servers"` as the root key and add `"type": "stdio"` inside the `yt-intel` object. For **Claude Code CLI**, run `claude mcp add --transport stdio yt-intel --env YT_INTEL_PROVIDER=live -- "<PATH_TO_VENV_PYTHON>" -m yt_intel_mcp`. For **Gemini CLI**, run `gemini mcp add --scope user --transport stdio --trust -e YT_INTEL_PROVIDER=live yt-intel "<PATH_TO_VENV_PYTHON>" -m yt_intel_mcp`.
-
-### Environment Variables
+<summary>Environment Variables Reference</summary>
 
 | Variable | Default | Purpose |
 |---|---|---|
