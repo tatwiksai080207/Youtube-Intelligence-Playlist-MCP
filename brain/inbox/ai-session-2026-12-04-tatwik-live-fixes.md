@@ -21,7 +21,8 @@ requirements:
   - TQ-8
 issues:
   - "#112"
-prs: []
+prs:
+  - "#113"
 sources:
   - "Final_SRS_Submission.pdf (version 1.0, checked 2026-12-04)"
   - "docs/testing/defect-log.md (checked 2026-12-04)"
@@ -40,7 +41,7 @@ sources:
 
 ## Verification Run Status
 - Verified `505 passed, 1 deselected` offline tests (`91.72%` coverage), `ruff`, strict `mypy src`, `scripts/validate_skills.py`, `scripts/validate_brain.py`, `scripts/generate_tool_reference.py --check`, and a clean `pip install -e .` stdio handshake from outside the repository root.
-- Tracked under Issue `#112` on branch `tatwik/fix-112-live-setup-portability`.
+- Tracked under Issue `#112` and PR `#113` on branch `tatwik/fix-112-live-setup-portability`.
 
 ## Related Notes
 - [[brain/index|Second Brain Index]]
