@@ -8,15 +8,21 @@ from pathlib import Path
 from typing import Any
 
 import anyio
+import pytest
 from mcp.client.session import ClientSession
 from mcp.shared.memory import create_client_server_memory_streams
 
 from yt_intel_mcp.config import QuotaConfig
+from yt_intel_mcp.errors import ErrorCode, ToolError
+from yt_intel_mcp.models import UserEvent
 from yt_intel_mcp.provider import FixtureYouTubeProvider
 from yt_intel_mcp.quota.ledger import PersistentQuotaLedger
 from yt_intel_mcp.server import create_base_server
 from yt_intel_mcp.store import SQLiteStore
-from yt_intel_mcp.tools.get_similar_channels import register_get_similar_channels
+from yt_intel_mcp.tools.get_similar_channels import (
+    execute_get_similar_channels,
+    register_get_similar_channels,
+)
 
 FORBIDDEN_POPULARITY_KEYS = {
     "view_count",
@@ -189,5 +195,56 @@ def test_ST_FR2_get_similar_channels_resolves_handle_and_ranks_without_subscribe
         assert is_err3 is True
         assert payload3["code"] == "INVALID_ARGUMENT"
         assert payload3["quota_used"] == {"units": 0, "search_calls": 0}
+
+    anyio.run(_run)
+
+
+def test_ST_FR2_skips_missing_uploads_playlist_404(tmp_path: Path) -> None:
+    """Skip candidate uploads returning 404 playlistNotFound without failing the tool."""
+    fixture_dir = _write_test_fixtures(tmp_path / "fixtures")
+
+    class _MissingUploadsProvider(FixtureYouTubeProvider):
+        def __init__(self, error_code: ErrorCode, quota_guard: PersistentQuotaLedger) -> None:
+            super().__init__(fixture_dir, quota_guard=quota_guard)
+            self._error_code = error_code
+
+        async def list_playlist_items(
+            self,
+            playlist_id: str,
+            *,
+            max_results: int = 50,
+        ) -> list[UserEvent]:
+            if playlist_id == "UU_CAND_003":
+                raise ToolError(
+                    self._error_code,
+                    "The playlist identified with the request's playlistId cannot be found.",
+                    details={"upstream_reason": "playlistNotFound", "http_status": 404},
+                )
+            return await super().list_playlist_items(playlist_id, max_results=max_results)
+
+    async def _run() -> None:
+        store = SQLiteStore(tmp_path / "missing_uploads.db")
+        ledger = PersistentQuotaLedger(store, config=QuotaConfig())
+        res = await execute_get_similar_channels(
+            {"channel": "@systemscraft", "max_results": 3},
+            provider=_MissingUploadsProvider(ErrorCode.VIDEO_UNAVAILABLE, ledger),
+            quota_guard=ledger,
+        )
+        results = res["data"]["results"]
+        assert [row["channel_id"] for row in results] == [
+            "UC_CAND_TECH_00000000002",
+            "UC_CAND_COOK_00000000003",
+        ]
+
+        # Non-VIDEO_UNAVAILABLE upstream failures (for example RATE_LIMITED) must still raise.
+        store2 = SQLiteStore(tmp_path / "rate_limited.db")
+        ledger2 = PersistentQuotaLedger(store2, config=QuotaConfig())
+        with pytest.raises(ToolError) as exc_info:
+            await execute_get_similar_channels(
+                {"channel": "@systemscraft", "max_results": 3},
+                provider=_MissingUploadsProvider(ErrorCode.RATE_LIMITED, ledger2),
+                quota_guard=ledger2,
+            )
+        assert exc_info.value.code is ErrorCode.RATE_LIMITED
 
     anyio.run(_run)

@@ -343,3 +343,139 @@ async def test_ST_FR5_CONFIRM_fallback_to_local_page_when_no_elicitation(
         assert token.is_accepted is True
         assert token.channel_id == "UC_FALLBACK_USER"
         assert harness.elicitation.call_count == 0
+
+
+def _accept_loopback_page(url: str) -> None:
+    """Open loopback confirmation page in a background thread and submit accept."""
+    import threading
+    import time
+
+    def _run() -> None:
+        time.sleep(0.05)
+        with urllib.request.urlopen(url) as resp:
+            body = resp.read().decode("utf-8")
+            match = re.search(r'name="csrf_token"\s+value="([^"]+)"', body)
+            assert match is not None
+            csrf_token = match.group(1)
+
+        post_data = urllib.parse.urlencode(
+            {
+                "csrf_token": csrf_token,
+                "action": "accept",
+            }
+        ).encode("utf-8")
+        post_req = urllib.request.Request(
+            url,
+            data=post_data,
+            headers={"Content-Type": "application/x-www-form-urlencoded"},
+            method="POST",
+        )
+        with urllib.request.urlopen(post_req) as post_resp:
+            assert post_resp.status == 200
+
+    threading.Thread(target=_run, daemon=True).start()
+
+
+class _NoBackchannelContext:
+    """Simulates a host whose session advertises elicitation but lacks a back-channel."""
+
+    def __init__(self, session: Any) -> None:
+        self.session = session
+
+    async def elicit(self, **kwargs: Any) -> Any:
+        del kwargs
+        raise RuntimeError(
+            "Cannot send 'elicitation/create': this transport context has no "
+            "back-channel for server-initiated requests."
+        )
+
+
+@pytest.mark.anyio
+async def test_ST_FR5_CONFIRM_fallback_when_elicit_has_no_backchannel(
+    system_harness_factory: Callable[..., Any],
+) -> None:
+    current = datetime(2026, 11, 27, 12, 0, tzinfo=UTC)
+    draft_store = DraftStore(DraftConfig(ttl_seconds=600), clock=lambda: current)
+    token_store = ConfirmationTokenStore(clock=lambda: current)
+    draft = _build_test_draft(draft_store)
+
+    async with system_harness_factory(
+        transport="memory",
+        enable_elicitation=True,
+    ) as harness:
+        assert has_elicitation_capability(harness.session) is True
+        token = await request_trusted_confirmation(
+            draft,
+            "UC_BACKCHANNEL_FALLBACK",
+            token_store,
+            context=_NoBackchannelContext(harness.session),
+            session=harness.session,
+            enable_loopback=True,
+            browser_opener=_accept_loopback_page,
+            timeout_seconds=5.0,
+        )
+
+        assert isinstance(token, ConfirmationToken)
+        assert token.is_accepted is True
+        assert token.channel_id == "UC_BACKCHANNEL_FALLBACK"
+
+
+@pytest.mark.anyio
+async def test_ST_FR5_CONFIRM_elicit_transport_error_unavailable_without_loopback(
+    system_harness_factory: Callable[..., Any],
+) -> None:
+    current = datetime(2026, 11, 27, 12, 0, tzinfo=UTC)
+    draft_store = DraftStore(DraftConfig(ttl_seconds=600), clock=lambda: current)
+    token_store = ConfirmationTokenStore(clock=lambda: current)
+    draft = _build_test_draft(draft_store)
+
+    async with system_harness_factory(
+        transport="memory",
+        enable_elicitation=True,
+    ) as harness:
+        with pytest.raises(ToolError) as exc_info:
+            await request_trusted_confirmation(
+                draft,
+                "UC_BACKCHANNEL_NONE",
+                token_store,
+                context=_NoBackchannelContext(harness.session),
+                session=harness.session,
+                enable_loopback=False,
+            )
+
+        assert exc_info.value.code is ErrorCode.CONFIRMATION_UNAVAILABLE
+        assert token_store.get_for_draft(draft.draft_id) is None
+
+
+@pytest.mark.anyio
+async def test_ST_FR5_CONFIRM_explicit_elicit_decline_does_not_fallback_to_loopback(
+    system_harness_factory: Callable[..., Any],
+) -> None:
+    current = datetime(2026, 11, 27, 12, 0, tzinfo=UTC)
+    draft_store = DraftStore(DraftConfig(ttl_seconds=600), clock=lambda: current)
+    token_store = ConfirmationTokenStore(clock=lambda: current)
+    draft = _build_test_draft(draft_store)
+    browser_called = False
+
+    def _unexpected_browser(_url: str) -> None:
+        nonlocal browser_called
+        browser_called = True
+
+    async with system_harness_factory(
+        transport="memory",
+        enable_elicitation=True,
+        elicitation_action="decline",
+    ) as harness:
+        with pytest.raises(ToolError) as exc_info:
+            await request_trusted_confirmation(
+                draft,
+                "UC_EXPLICIT_DECLINE",
+                token_store,
+                session=harness.session,
+                enable_loopback=True,
+                browser_opener=_unexpected_browser,
+                timeout_seconds=5.0,
+            )
+
+        assert exc_info.value.code is ErrorCode.CONFIRMATION_DECLINED
+        assert browser_called is False

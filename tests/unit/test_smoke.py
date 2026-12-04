@@ -1,6 +1,8 @@
 """SR-01 smoke tests: package imports and the stdio server answers MCP initialize."""
 
 import sys
+import webbrowser
+from typing import Any
 
 import pytest
 from mcp.client.session import ClientSession
@@ -28,6 +30,47 @@ def test_main_runs_server_over_stdio(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(MCPServer, "run", lambda self, transport="stdio": calls.append(transport))
     entry.main()
     assert calls == ["stdio"]
+
+
+def test_default_browser_opener_respects_no_browser_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("YT_INTEL_NO_BROWSER", raising=False)
+    opened: list[tuple[str, int]] = []
+    monkeypatch.setattr(
+        webbrowser,
+        "open",
+        lambda url, new=0: opened.append((url, new)) or True,
+    )
+
+    opener = entry._default_browser_opener()
+    assert opener is not None
+    opener("http://127.0.0.1:8123/confirm_abc")
+    assert opened == [("http://127.0.0.1:8123/confirm_abc", 2)]
+
+    monkeypatch.setenv("YT_INTEL_NO_BROWSER", "1")
+    assert entry._default_browser_opener() is None
+
+
+def test_main_wires_default_browser_opener(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: list[dict[str, Any]] = []
+
+    class _DummyServer:
+        def run(self, transport: str = "stdio") -> None:
+            captured.append({"transport": transport})
+
+    def _fake_create_server(**kwargs: Any) -> _DummyServer:
+        captured.append(kwargs)
+        return _DummyServer()
+
+    monkeypatch.delenv("YT_INTEL_NO_BROWSER", raising=False)
+    monkeypatch.setattr(entry, "create_server", _fake_create_server)
+    entry.main()
+    assert captured[0]["browser_opener"] is not None
+    assert captured[1] == {"transport": "stdio"}
+
+    captured.clear()
+    monkeypatch.setenv("YT_INTEL_NO_BROWSER", "true")
+    entry.main()
+    assert captured[0]["browser_opener"] is None
 
 
 @pytest.mark.anyio

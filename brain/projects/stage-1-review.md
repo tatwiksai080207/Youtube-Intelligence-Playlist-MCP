@@ -56,7 +56,7 @@ Stage 1 established the binding product specification (`Final_SRS_Submission.pdf
 
 | Stage 1 Deliverable (`SRS` Section 6.4) | Verification Status | Repository / GitHub Evidence |
 |---|---|---|
-| SRS with FR, NFR, and SK requirements | **Verified** | [Final_SRS_Submission.pdf](file:///c:/Projects/Youtube-Intelligence-Playlist-MCP/Final_SRS_Submission.pdf) (commit `a51c14e`) |
+| SRS with FR, NFR, and SK requirements | **Verified** | [Final_SRS_Submission.pdf](../../Final_SRS_Submission.pdf) (commit `a51c14e`) |
 | Obsidian vault with PARA structure, `index.md`, and `log.md` | **Verified** | `brain/{inbox,projects,areas,resources,archive}/`, `brain/index.md`, `brain/log.md`; passes `scripts/validate_brain.py` |
 | At least 10 research notes added with `brain-ingest` | **Verified** | 11 foundational notes aligned (`TS-01` PR `#13`), 1 distilled architecture note (`second-brain.md`), and 8 new Stage 1 research notes (`SR-02` PR `#15`, `TS-02` PR `#14`, `MF-03` PR `#17`) = 20 content notes (31 total vault files including `index.md`, `log.md`, `stage-1-review.md`, and 8 AI session logs) |
 | `AGENTS.md` at the repository root | **Verified** | `AGENTS.md` reconciled to SRS v1.0 (`TS-00` PR `#10`) |

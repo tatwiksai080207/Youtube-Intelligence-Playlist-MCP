@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections.abc import Coroutine, Mapping
 from dataclasses import dataclass
 from typing import Any, TypeVar
@@ -25,6 +26,8 @@ from yt_intel_mcp.similarity.channels import (
 )
 from yt_intel_mcp.similarity.text import build_search_query
 from yt_intel_mcp.validation import ChannelReference, parse_channel_reference
+
+logger = logging.getLogger(__name__)
 
 __all__ = [
     "GET_SIMILAR_CHANNELS_DESCRIPTION",
@@ -168,14 +171,27 @@ async def _fetch_recent_uploads(
 ) -> list[UserEvent]:
     if not channel.uploads_playlist_id:
         return []
-    return await _run_counted_call(
-        "playlistItems.list",
-        quota_guard,
-        self_charges=self_charges,
-        status_before_units=status_before_units,
-        status_before_searches=status_before_searches,
-        coro=provider.list_playlist_items(channel.uploads_playlist_id, max_results=10),
-    )
+    try:
+        return await _run_counted_call(
+            "playlistItems.list",
+            quota_guard,
+            self_charges=self_charges,
+            status_before_units=status_before_units,
+            status_before_searches=status_before_searches,
+            coro=provider.list_playlist_items(channel.uploads_playlist_id, max_results=10),
+        )
+    except ToolError as exc:
+        # Channels with disabled or empty uploads can return 404 playlistNotFound
+        # (mapped to VIDEO_UNAVAILABLE); degrade to zero recent uploads instead of failing.
+        if exc.code is ErrorCode.VIDEO_UNAVAILABLE:
+            logger.warning(
+                "Uploads playlist %s unavailable for channel %s; skipping recent uploads (%s)",
+                channel.uploads_playlist_id,
+                channel.channel_id,
+                exc.message,
+            )
+            return []
+        raise
 
 
 async def execute_get_similar_channels(

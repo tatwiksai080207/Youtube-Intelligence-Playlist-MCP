@@ -54,6 +54,7 @@ issues:
   - "#98"
   - "#100"
   - "#110"
+  - "#112"
 prs:
   - "#10"
   - "#13"
@@ -205,6 +206,7 @@ Welcome to the central knowledge vault for the YouTube Video Intelligence MCP Se
 - [[brain/inbox/ai-session-2026-11-28-tatwik-TS-15|AI Session TS-15]]: Verify stdio MCP tool/resource discovery, `get_video_details` read call, elicitation fallback, and local CLI host observations in `docs/testing/host-compatibility.md` (Issue #106, PR #107).
 - [[brain/inbox/ai-session-2026-11-28-shiva-SR-16|AI Session SR-16]]: Implement scheduled live API test workflow with hard quota cap and budget abort dry run tests (Issue #108, PR #109).
 - [[brain/inbox/ai-session-2026-12-02-tatwik-coherence|AI Session 2026-12-02 Coherence Audit and Report]]: Wire `get_similar_channels` into runtime server, repair stale developer/testing docs, add unified index docs (`design.md`, `testing.md`, `defects.md`), and author final `docs/report.md` and `README.md` (Issue #110, PR #111).
+- [[brain/inbox/ai-session-2026-12-04-tatwik-live-fixes|AI Session 2026-12-04 Live Fixes and User Setup]]: Fix candidate upload 404s in `get_similar_channels`, stdio elicitation fallback to browser `127.0.0.1` confirmation, and clean install portability (`tzdata`, `setup_wizard.py`, `setup.ps1`, `setup.sh`, `README.md`) (Issue #112).
 
 ## Logs and Reviews
 - [[brain/log|Activity Log]]: Chronological records of project runs and AI sessions.
